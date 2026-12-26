@@ -1,3 +1,7 @@
+from collections import Counter
+
+from dashboards.classroom import create_classroom_table, list_children, list_memberships
+from dashboards.routes import classroom, form_token, require_role
 
 from flask import (
     Flask, render_template, request,
@@ -17,6 +21,8 @@ app.secret_key = "ppdk-smartlearn-development-key-change-later"
 
 # Create database table
 create_users_table()
+create_classroom_table()
+app.register_blueprint(classroom)
 
 
 @app.route("/")
@@ -98,30 +104,28 @@ def child_dashboard():
 
 
 @app.route("/teacher-dashboard")
+@require_role("Teacher")
 def teacher_dashboard():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
-    if session.get("role") != "Teacher":
-        return "Access denied! Teacher account required.", 403
-
-    return render_template("teacher_dashboard.html")
+    return render_template(
+        "teacher_dashboard.html",
+        children=list_children(session["user_id"]),
+        token=form_token(),
+    )
 
 
 @app.route("/admin-dashboard")
+@require_role("Administrator")
 def admin_dashboard():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
-    if session.get("role") != "Administrator":
-        return "Access denied! Administrator account required.", 403
-
     users = get_all_users()
-
     return render_template(
         "admin_dashboard.html",
-        users=users
+        users=users,
+        counts=Counter(user["role"] for user in users),
+        memberships=list_memberships(),
+        token=form_token(),
     )
+
+
 @app.route("/admin-add-user", methods=["POST"])
 def admin_add_user():
     if "user_id" not in session:

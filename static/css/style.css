@@ -1176,3 +1176,42 @@ body.teacher-dashboard {
         align-items: flex-start;
     }
 }
+
+.student-profile summary,
+.add-student-help summary {
+    cursor: pointer;
+    list-style: none;
+}
+
+.student-profile form {
+    padding: 12px;
+}
+
+.student-profile .teacher-action-button {
+    margin-top: 1rem;
+}
+
+.add-student-help {
+    max-width: 100%;
+}
+
+.add-student-help summary {
+    width: fit-content;
+}
+
+.add-student-help p {
+    max-width: 32ch;
+    margin-top: 12px;
+}
+
+.teacher-dashboard button:disabled {
+    cursor: not-allowed;
+    filter: grayscale(60%);
+}
+
+.teacher-dashboard .student-details,
+.teacher-progress-heading strong,
+.teacher-report-card div:nth-child(2) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
