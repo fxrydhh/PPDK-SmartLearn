@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -118,8 +117,8 @@
                         <div class="teacher-stat-icon">👧</div>
                         <div>
                             <p>Total Students</p>
-                            <h3>12</h3>
-                            <small>Registered children</small>
+                            <h3 aria-label="Total Students: {{ children|length }}">{{ children|length }}</h3>
+                            <small>Linked children</small>
                         </div>
                     </div>
 
@@ -127,8 +126,8 @@
                         <div class="teacher-stat-icon">🎨</div>
                         <div>
                             <p>Learning Activities</p>
-                            <h3>8</h3>
-                            <small>Available activities</small>
+                            <h3>—</h3>
+                            <small>Unavailable</small>
                         </div>
                     </div>
 
@@ -136,8 +135,8 @@
                         <div class="teacher-stat-icon">✅</div>
                         <div>
                             <p>Completed Activities</p>
-                            <h3>24</h3>
-                            <small>Sample completions</small>
+                            <h3>—</h3>
+                            <small>Unavailable</small>
                         </div>
                     </div>
 
@@ -145,8 +144,8 @@
                         <div class="teacher-stat-icon">⭐</div>
                         <div>
                             <p>Classroom Stars</p>
-                            <h3>56</h3>
-                            <small>Sample achievements</small>
+                            <h3>—</h3>
+                            <small>Unavailable</small>
                         </div>
                     </div>
 
@@ -164,61 +163,43 @@
                         <p>Keep track of your little learners.</p>
                     </div>
 
-                    <button type="button" class="teacher-action-button">
-                        + Add Student
-                    </button>
+                    <details class="add-student-help">
+                        <summary class="teacher-action-button">+ Add Student</summary>
+                        <p>Ask an administrator to link the child to your account under Classroom access.</p>
+                    </details>
                 </div>
 
+                {% for category, message in get_flashed_messages(with_categories=true) %}
+                    <p class="message {{ category }}" role="status">{{ message }}</p>
+                {% endfor %}
                 <div class="teacher-panel">
-
                     <div class="teacher-student-list">
-
-                        <div class="teacher-student-row">
-                            <div class="student-avatar pink-avatar">👧</div>
-                            <div class="student-details">
-                                <strong>Aisyah</strong>
-                                <small>Student ID: ST001</small>
-                            </div>
-                            <span class="student-status">Active</span>
-                            <button type="button" class="teacher-view-button">
-                                View
-                            </button>
-                        </div>
-
-                        <div class="teacher-student-row">
-                            <div class="student-avatar blue-avatar">👦</div>
-                            <div class="student-details">
-                                <strong>Adam</strong>
-                                <small>Student ID: ST002</small>
-                            </div>
-                            <span class="student-status">Active</span>
-                            <button type="button" class="teacher-view-button">
-                                View
-                            </button>
-                        </div>
-
-                        <div class="teacher-student-row">
-                            <div class="student-avatar yellow-avatar">👧</div>
-                            <div class="student-details">
-                                <strong>Sofia</strong>
-                                <small>Student ID: ST003</small>
-                            </div>
-                            <span class="student-status">Active</span>
-                            <button type="button" class="teacher-view-button">
-                                View
-                            </button>
-                        </div>
-
+                    {% for child in children %}
+                    <details class="student-profile">
+                        <summary class="teacher-student-row">
+                            <span class="student-avatar {{ loop.cycle('pink', 'blue', 'yellow') }}-avatar" aria-hidden="true">🧒</span>
+                            <span class="student-details">
+                                <strong>{{ child.username }}</strong>
+                                <small>Student ID: {{ child.id }}</small>
+                            </span>
+                            <span class="student-status">Linked</span>
+                            <span class="teacher-view-button">View</span>
+                        </summary>
+                        <form method="post" action="{{ url_for('classroom.edit_goal') }}">
+                            <input type="hidden" name="token" value="{{ token }}">
+                            <input type="hidden" name="child_id" value="{{ child.id }}">
+                            <label for="goal-{{ child.id }}">Learning goal for your classroom</label>
+                            <input id="goal-{{ child.id }}" name="learning_goal" required
+                                   maxlength="300" value="{{ child.learning_goal }}">
+                            <button class="teacher-action-button">Save goal</button>
+                        </form>
+                    </details>
+                    {% else %}
+                        <p>No children are linked to your classroom. Ask an administrator to link a child to your account.</p>
+                    {% endfor %}
                     </div>
-
-                    <div class="teacher-panel-footer">
-                        Showing sample student records
-                    </div>
-
                 </div>
-
             </section>
-
 
             <!-- Learning Activities -->
             <section class="teacher-section" id="activities">
@@ -226,10 +207,10 @@
                 <div class="teacher-section-heading">
                     <div>
                         <h2>🎨 Learning Activities</h2>
-                        <p>Explore fun activities for your children.</p>
+                        <p>Preview upcoming activities. Assignments are currently unavailable.</p>
                     </div>
 
-                    <button type="button" class="teacher-action-button">
+                    <button type="button" class="teacher-action-button" disabled>
                         + Assign Activity
                     </button>
                 </div>
@@ -240,21 +221,21 @@
                         <div class="teacher-activity-icon">🧩</div>
                         <h3>Picture Matching</h3>
                         <p>Match pictures with their correct pairs.</p>
-                        <span>Visual Learning</span>
+                        <span>Coming soon</span>
                     </div>
 
                     <div class="teacher-activity-card activity-blue">
                         <div class="teacher-activity-icon">🔢</div>
                         <h3>Number Counting</h3>
                         <p>Learn numbers through fun counting games.</p>
-                        <span>Basic Mathematics</span>
+                        <span>Coming soon</span>
                     </div>
 
                     <div class="teacher-activity-card activity-yellow">
                         <div class="teacher-activity-icon">🔤</div>
-                        <h3>Word Recognition</h3>
-                        <p>Recognise letters and simple words.</p>
-                        <span>Language Learning</span>
+                        <h3>More activities</h3>
+                        <p>New exercises will appear here.</p>
+                        <span>Coming soon</span>
                     </div>
 
                 </div>
@@ -274,47 +255,19 @@
 
                 <div class="teacher-panel">
 
+                    {% for child in children %}
                     <div class="teacher-progress-item">
                         <div class="teacher-progress-heading">
-                            <strong>Aisyah</strong>
-                            <span>85%</span>
+                            <strong>{{ child.username }}</strong>
+                            <span>Unavailable</span>
                         </div>
-                        <div class="teacher-progress-track">
-                            <div class="teacher-progress-fill progress-pink"
-                                 style="width: 85%;"></div>
-                        </div>
+                        <div class="teacher-progress-track" aria-hidden="true"></div>
                     </div>
-
-                    <div class="teacher-progress-item">
-                        <div class="teacher-progress-heading">
-                            <strong>Adam</strong>
-                            <span>70%</span>
-                        </div>
-                        <div class="teacher-progress-track">
-                            <div class="teacher-progress-fill progress-blue"
-                                 style="width: 70%;"></div>
-                        </div>
-                    </div>
-
-                    <div class="teacher-progress-item">
-                        <div class="teacher-progress-heading">
-                            <strong>Sofia</strong>
-                            <span>95%</span>
-                        </div>
-                        <div class="teacher-progress-track">
-                            <div class="teacher-progress-fill progress-yellow"
-                                 style="width: 95%;"></div>
-                        </div>
-                    </div>
-
-                    <p class="teacher-sample-note">
-                        ⭐ Sample progress data for interface demonstration.
-                    </p>
-
+                    {% else %}
+                    <p>Link a child to your classroom to see their progress here.</p>
+                    {% endfor %}
                 </div>
-
             </section>
-
 
             <!-- Reports -->
             <section class="teacher-section" id="reports">
@@ -332,9 +285,9 @@
                         <div class="teacher-report-icon">📈</div>
                         <div>
                             <h3>Progress Reports</h3>
-                            <p>Student learning performance summary.</p>
+                            <p>Learning history is currently unavailable.</p>
                         </div>
-                        <button type="button" class="teacher-view-button">
+                        <button type="button" class="teacher-view-button" disabled>
                             View
                         </button>
                     </div>
@@ -343,9 +296,9 @@
                         <div class="teacher-report-icon">🏆</div>
                         <div>
                             <h3>Student Achievements</h3>
-                            <p>Celebrate stars and learning milestones.</p>
+                            <p>Rewards are currently unavailable.</p>
                         </div>
-                        <button type="button" class="teacher-view-button">
+                        <button type="button" class="teacher-view-button" disabled>
                             View
                         </button>
                     </div>
@@ -367,4 +320,3 @@
 
 </body>
 </html>
-```
