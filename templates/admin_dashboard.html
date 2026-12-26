@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -47,6 +46,49 @@
                 {% endfor %}
             {% endif %}
         {% endwith %}
+
+        <section class="progress-card">
+            <h2>System overview</h2>
+            <p>Children: {{ counts['Child'] }} · Teachers: {{ counts['Teacher'] }}
+                · Administrators: {{ counts['Administrator'] }}</p>
+            <p>Learning progress and content management are unavailable until the learning modules are connected.</p>
+        </section>
+
+        <section class="progress-card">
+            <h2>Classroom access</h2>
+            <p>Link a child to a teacher to enable profile access and learning goals.</p>
+            {% if counts['Teacher'] and counts['Child'] %}
+            <form method="post" action="{{ url_for('classroom.membership') }}">
+                <input type="hidden" name="token" value="{{ token }}">
+                {% for role in ['Teacher', 'Child'] %}
+                <label for="{{ role }}">{{ role }}</label>
+                <select id="{{ role }}" name="{{ role|lower }}_id" required>
+                    <option value="">Select a {{ role|lower }}</option>
+                    {% for user in users if user.role == role %}
+                    <option value="{{ user.id }}">{{ user.username }}</option>
+                    {% endfor %}
+                </select>
+                {% endfor %}
+                <button name="action" value="link">Link child to teacher</button>
+            </form>
+            {% else %}
+            <p>Create a teacher and a child account below to get started.</p>
+            {% endif %}
+            {% if memberships %}
+            <p>Removing a link also deletes the learning goal for that pair.</p>
+            {% endif %}
+            {% for link in memberships %}
+            <form method="post" action="{{ url_for('classroom.membership') }}"
+                  onsubmit="return confirm('Remove classroom access and delete this learning goal?');">
+                <input type="hidden" name="token" value="{{ token }}">
+                <input type="hidden" name="teacher_id" value="{{ link.teacher_id }}">
+                <input type="hidden" name="child_id" value="{{ link.child_id }}">
+                <button class="delete-button" name="action" value="unlink">
+                    Unlink {{ link.child }} from {{ link.teacher }}
+                </button>
+            </form>
+            {% endfor %}
+        </section>
 
         <!-- Create New User -->
         <section class="progress-card">
@@ -176,4 +218,3 @@
 
 </body>
 </html>
-```

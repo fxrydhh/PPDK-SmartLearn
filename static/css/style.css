@@ -1176,3 +1176,22 @@ body.teacher-dashboard {
         align-items: flex-start;
     }
 }
+
+.student-profile {
+    padding: 1rem 0;
+    overflow-wrap: anywhere;
+}
+
+.student-profile + .student-profile {
+    border-top: 1px solid #e5dbef;
+}
+
+.student-profile summary {
+    cursor: pointer;
+    font-weight: bold;
+    color: #594576;
+}
+
+.student-profile .teacher-action-button {
+    margin-top: 1rem;
+}
