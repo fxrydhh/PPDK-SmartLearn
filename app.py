@@ -5,10 +5,17 @@ from dashboards.routes import classroom, form_token, require_role
 
 from flask import (
     Flask, render_template, request,
-    redirect, url_for, flash, session
+    redirect, url_for, flash, session, jsonify
 )
 
-from database.db import create_users_table
+from database.db import (
+    create_accessibility_preferences_table,
+    create_users_table,
+    ensure_child_accessibility_preferences,
+    get_accessibility_preferences,
+    update_accessibility_preferences
+)
+
 from authentication.auth import (
     register_user,
     authenticate_user,
@@ -21,9 +28,12 @@ app.secret_key = "ppdk-smartlearn-development-key-change-later"
 
 # Create database table
 create_users_table()
+create_accessibility_preferences_table()
 create_classroom_table()
 app.register_blueprint(classroom)
 
+# Ensure existing child accounts have default preferences
+ensure_child_accessibility_preferences()
 
 @app.route("/")
 def home():
@@ -164,6 +174,117 @@ def logout():
     flash("You have logged out successfully.", "success")
     return redirect(url_for("login"))
 
+@app.route("/api/accessibility-preferences", methods=["GET"])
+def api_get_accessibility_preferences():
+
+    if "user_id" not in session:
+        return jsonify({
+            "message": "Please log in."
+        }), 401
+
+    if session.get("role") != "Child":
+        return jsonify({
+            "message": "Child account required."
+        }), 403
+
+    user_id = session["user_id"]
+
+    preferences = get_accessibility_preferences(user_id)
+
+    if preferences is None:
+        return jsonify({
+            "message": "Accessibility preferences not found."
+        }), 404
+
+    return jsonify(dict(preferences)), 200
+
+@app.route("/api/accessibility-preferences", methods=["POST"])
+def api_update_accessibility_preferences():
+
+    if "user_id" not in session:
+        return jsonify({
+            "message": "Please log in."
+        }), 401
+
+    if session.get("role") != "Child":
+        return jsonify({
+            "message": "Child account required."
+        }), 403
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "message": "Invalid request data."
+        }), 400
+
+    allowed_values = {
+        "font_style": [
+            "default", "arial", "verdana", "trebuchet"
+        ],
+        "font_size": [
+            "small", "medium", "large"
+        ],
+        "theme": [
+            "default", "light", "dark", "high-contrast"
+        ]
+    }
+
+    preferences = {}
+
+    for field, allowed in allowed_values.items():
+
+        value = data.get(field)
+
+        if value not in allowed:
+            return jsonify({
+                "message": f"Invalid {field} value."
+            }), 400
+
+        preferences[field] = value
+
+    boolean_fields = [
+        "speech_enabled",
+        "word_highlighting",
+        "simplified_layout"
+    ]
+
+    for field in boolean_fields:
+
+        value = data.get(field)
+
+        if value not in (0, 1, False, True):
+            return jsonify({
+                "message": f"Invalid {field} value."
+            }), 400
+
+        preferences[field] = int(value)
+
+    try:
+        success = update_accessibility_preferences(
+            session["user_id"],
+            preferences
+        )
+
+        if not success:
+            return jsonify({
+                "message": "Accessibility preferences not found."
+            }), 404
+
+        return jsonify({
+            "message": "Accessibility preferences saved successfully."
+        }), 200
+
+    except Exception as error:
+
+        app.logger.exception(
+            "Accessibility preference update failed"
+        )
+
+        return jsonify({
+            "message": "Unable to save accessibility preferences."
+        }), 500
 
 if __name__ == "__main__":
     app.run(debug=True)
+
