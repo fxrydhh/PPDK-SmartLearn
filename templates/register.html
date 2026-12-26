@@ -1,0 +1,53 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PPDK SmartLearn - Register</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <div class="login-container">
+    <div class="mascot">🧸</div>
+    <div class="decoration">⭐ 🌈 ☁️</div>
+
+    <h1>PPDK SmartLearn</h1>
+        <h2>Create Your Account</h2>
+        <p class="tagline">✨ Let's Create Your Learning Adventure! ✨</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="message {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('register') }}">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username"
+                   placeholder="Create a username" required>
+
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password"
+                   placeholder="Create a password" required>
+
+            <label for="role">Account Type</label>
+            <select id="role" name="role" required>
+                <option value="">Select your role</option>
+                <option value="Child">Child</option>
+                <option value="Teacher">Teacher</option>
+            </select>
+
+            <button type="submit">Register</button>
+        </form>
+
+        <p class="register-link">
+            Already have an account?
+            <a href="{{ url_for('login') }}">Log in here</a>
+        </p>
+    </div>
+</body>
+</html>

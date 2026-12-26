@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SmartLearn - My Learning World</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="child-dashboard">
+
+    <main class="dashboard-container">
+
+        <header class="dashboard-header">
+            <div>
+                <h1>🌈 My Learning World</h1>
+                <p>Hello, {{ session['username'] }}! Ready for a fun day?</p>
+            </div>
+
+            <a href="{{ url_for('logout') }}" class="logout-button">
+                Log Out
+            </a>
+        </header>
+
+        <section class="welcome-card">
+            <div>
+                <h2>Welcome, Super Learner! ⭐</h2>
+                <p>Let's learn something new today!</p>
+            </div>
+
+            <div class="welcome-mascot">🧸</div>
+        </section>
+
+        <section class="activities-section">
+            <h2>🎨 My Learning Activities</h2>
+            <p>Choose an activity to start learning!</p>
+
+            <div class="activity-grid">
+
+                <div class="activity-card matching-card">
+                    <div class="activity-icon">🧩</div>
+                    <h3>Picture Matching</h3>
+                    <p>Match pictures that look the same.</p>
+                    <button type="button" disabled>
+                        Coming Soon!
+                    </button>
+                </div>
+
+                <div class="activity-card counting-card">
+                    <div class="activity-icon">🔢</div>
+                    <h3>Number Counting</h3>
+                    <p>Let's count colourful objects together.</p>
+                    <button type="button" disabled>
+                        Coming Soon!
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="progress-card">
+            <h2>⭐ My Learning Progress</h2>
+            <p>You're doing a great job! Keep learning and growing!</p>
+
+            <div class="progress-info">
+                <div>
+                    <span>Activities Completed</span>
+                    <strong>0</strong>
+                </div>
+
+                <div>
+                    <span>Stars Earned</span>
+                    <strong>0 ⭐</strong>
+                </div>
+            </div>
+        </section>
+
+        <footer class="dashboard-footer">
+            Made with 💗 for little learners!
+        </footer>
+
+    </main>
+
+</body>
+</html>
