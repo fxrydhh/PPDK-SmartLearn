@@ -2,7 +2,11 @@
 import sqlite3
 from pathlib import Path
 
-# Locate the SQLite database file
+
+# ==========================================
+# DATABASE CONFIGURATION
+# ==========================================
+
 BASE_DIR = Path(__file__).resolve().parent
 DATABASE_PATH = BASE_DIR / "smartlearn.db"
 
@@ -10,22 +14,222 @@ DATABASE_PATH = BASE_DIR / "smartlearn.db"
 def get_db_connection():
     connection = sqlite3.connect(DATABASE_PATH)
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
     return connection
 
+
+# ==========================================
+# USERS TABLE
+# ==========================================
 
 def create_users_table():
     connection = get_db_connection()
 
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE NOT NULL,
-            password_hash TEXT NOT NULL,
-            role TEXT NOT NULL
-                CHECK (role IN ('Child', 'Teacher', 'Administrator')),
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
+    try:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL
+                    CHECK (
+                        role IN (
+                            'Child',
+                            'Teacher',
+                            'Administrator'
+                        )
+                    ),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
 
-    connection.commit()
-    connection.close()
+        connection.commit()
+
+    finally:
+        connection.close()
+
+
+# ==========================================
+# ACCESSIBILITY PREFERENCES TABLE
+# ==========================================
+
+def create_accessibility_preferences_table():
+    connection = get_db_connection()
+
+    try:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS accessibility_preferences (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                user_id INTEGER UNIQUE NOT NULL,
+
+                font_style TEXT DEFAULT 'default',
+                font_size TEXT DEFAULT 'medium',
+                theme TEXT DEFAULT 'default',
+
+                speech_enabled INTEGER DEFAULT 0,
+                word_highlighting INTEGER DEFAULT 0,
+                simplified_layout INTEGER DEFAULT 0,
+
+                FOREIGN KEY (user_id)
+                    REFERENCES users(id)
+                    ON DELETE CASCADE
+            )
+        """)
+
+        connection.commit()
+
+    finally:
+        connection.close()
+
+
+# ==========================================
+# CREATE DEFAULT ACCESSIBILITY PREFERENCES
+# ==========================================
+
+def create_default_accessibility_preferences(user_id, connection=None):
+
+    own_connection = connection is None
+
+    if own_connection:
+        connection = get_db_connection()
+
+    try:
+        connection.execute("""
+            INSERT OR IGNORE INTO accessibility_preferences (
+                user_id,
+                font_style,
+                font_size,
+                theme,
+                speech_enabled,
+                word_highlighting,
+                simplified_layout
+            )
+            VALUES (?, 'default', 'medium', 'default', 0, 0, 0)
+        """, (user_id,))
+
+        if own_connection:
+            connection.commit()
+
+    finally:
+        if own_connection:
+            connection.close()
+
+
+# ==========================================
+# REPAIR MISSING CHILD PREFERENCES
+# ==========================================
+
+def ensure_child_accessibility_preferences():
+
+    connection = get_db_connection()
+
+    try:
+        connection.execute("""
+            INSERT OR IGNORE INTO accessibility_preferences (user_id)
+            SELECT id
+            FROM users
+            WHERE role = 'Child'
+        """)
+
+        connection.commit()
+
+    finally:
+        connection.close()
+
+
+# ==========================================
+# GET ACCESSIBILITY PREFERENCES
+# ==========================================
+
+def get_accessibility_preferences(user_id):
+
+    connection = get_db_connection()
+
+    try:
+        preferences = connection.execute("""
+            SELECT
+                font_style,
+                font_size,
+                theme,
+                speech_enabled,
+                word_highlighting,
+                simplified_layout,
+                speech_rate
+            FROM accessibility_preferences
+            WHERE user_id = ?
+        """, (user_id,)).fetchone()
+
+        return preferences
+
+    finally:
+        connection.close()
+
+
+# ==========================================
+# UPDATE ACCESSIBILITY PREFERENCES
+# ==========================================
+
+def update_accessibility_preferences(user_id, preferences):
+
+    connection = get_db_connection()
+
+    try:
+        cursor = connection.execute("""
+            UPDATE accessibility_preferences
+            SET
+                font_style = ?,
+                font_size = ?,
+                theme = ?,
+                speech_enabled = ?,
+                word_highlighting = ?,
+                simplified_layout = ?,
+                speech_rate = ?
+            WHERE user_id = ?
+        """, (
+            preferences["font_style"],
+            preferences["font_size"],
+            preferences["theme"],
+            preferences["speech_enabled"],
+            preferences["word_highlighting"],
+            preferences["simplified_layout"],
+            user_id
+        ))
+
+        if cursor.rowcount == 0:
+            connection.rollback()
+            return False
+
+        connection.commit()
+        return True
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+def ensure_speech_rate_column():
+
+    connection = get_db_connection()
+
+    try:
+        columns = connection.execute(
+            "PRAGMA table_info(accessibility_preferences)"
+        ).fetchall()
+
+        existing_columns = [
+            column["name"] for column in columns
+        ]
+
+        if "speech_rate" not in existing_columns:
+            connection.execute("""
+                ALTER TABLE accessibility_preferences
+                ADD COLUMN speech_rate REAL DEFAULT 1.0
+            """)
+
+        connection.commit()
+
+    finally:
+        connection.close()
