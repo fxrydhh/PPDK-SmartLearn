@@ -12,6 +12,7 @@ from database.db import (
     create_accessibility_preferences_table,
     create_users_table,
     ensure_child_accessibility_preferences,
+    ensure_speech_rate_column,
     get_accessibility_preferences,
     update_accessibility_preferences
 )
@@ -29,6 +30,7 @@ app.secret_key = "ppdk-smartlearn-development-key-change-later"
 # Create database table
 create_users_table()
 create_accessibility_preferences_table()
+ensure_speech_rate_column()
 create_classroom_table()
 app.register_blueprint(classroom)
 
@@ -242,6 +244,12 @@ def api_update_accessibility_preferences():
             }), 400
 
         preferences[field] = value
+
+    rate = data.get("speech_rate", 1.0)
+    if (type(rate) not in (int, float) or not 0.5 <= rate <= 2.0
+            or round(rate, 1) != rate):
+        return jsonify({"message": "Invalid speech_rate value."}), 400
+    preferences["speech_rate"] = rate
 
     boolean_fields = [
         "speech_enabled",

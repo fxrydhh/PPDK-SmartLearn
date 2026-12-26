@@ -13,7 +13,6 @@ DATABASE_PATH = BASE_DIR / "smartlearn.db"
 
 def get_db_connection():
     connection = sqlite3.connect(DATABASE_PATH)
-    connection.execute("PRAGMA foreign_keys = ON")
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
@@ -71,6 +70,7 @@ def create_accessibility_preferences_table():
                 speech_enabled INTEGER DEFAULT 0,
                 word_highlighting INTEGER DEFAULT 0,
                 simplified_layout INTEGER DEFAULT 0,
+                speech_rate REAL DEFAULT 1.0,
 
                 FOREIGN KEY (user_id)
                     REFERENCES users(id)
@@ -194,6 +194,7 @@ def update_accessibility_preferences(user_id, preferences):
             preferences["speech_enabled"],
             preferences["word_highlighting"],
             preferences["simplified_layout"],
+            preferences["speech_rate"],
             user_id
         ))
 
