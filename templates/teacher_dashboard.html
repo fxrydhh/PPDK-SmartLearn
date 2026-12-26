@@ -37,8 +37,12 @@
                     🎨 Learning Activities
                 </a>
 
+                <a href="#progress">
+                    📊 Student Progress
+                </a>
+
                 <a href="#reports">
-                    📄 Progress and Reports
+                    📄 Reports
                 </a>
 
             </nav>
@@ -99,18 +103,88 @@
             </section>
 
 
-            <section class="teacher-section" id="students">
+            <!-- Overview Cards -->
+            <section class="teacher-section">
+
                 <div class="teacher-section-heading">
-                    <h2>My classroom</h2>
-                    <strong>Total Students: {{ children|length }}</strong>
+                    <h2>📌 Classroom Overview</h2>
+                    <p>A quick look at your learning classroom.</p>
                 </div>
+
+                <div class="teacher-stats-grid">
+
+                    <div class="teacher-stat-card pink-stat">
+                        <div class="teacher-stat-icon">👧</div>
+                        <div>
+                            <p>Total Students</p>
+                            <h3 aria-label="Total Students: {{ children|length }}">{{ children|length }}</h3>
+                            <small>Linked children</small>
+                        </div>
+                    </div>
+
+                    <div class="teacher-stat-card purple-stat">
+                        <div class="teacher-stat-icon">🎨</div>
+                        <div>
+                            <p>Learning Activities</p>
+                            <h3>—</h3>
+                            <small>Unavailable</small>
+                        </div>
+                    </div>
+
+                    <div class="teacher-stat-card blue-stat">
+                        <div class="teacher-stat-icon">✅</div>
+                        <div>
+                            <p>Completed Activities</p>
+                            <h3>—</h3>
+                            <small>Unavailable</small>
+                        </div>
+                    </div>
+
+                    <div class="teacher-stat-card yellow-stat">
+                        <div class="teacher-stat-icon">⭐</div>
+                        <div>
+                            <p>Classroom Stars</p>
+                            <h3>—</h3>
+                            <small>Unavailable</small>
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- Student Management -->
+            <section class="teacher-section" id="students">
+
+                <div class="teacher-section-heading">
+                    <div>
+                        <h2>👧 Student Management</h2>
+                        <p>Keep track of your little learners.</p>
+                    </div>
+
+                    <details class="add-student-help">
+                        <summary class="teacher-action-button">+ Add Student</summary>
+                        <p>Ask an administrator to link the child to your account under Classroom access.</p>
+                    </details>
+                </div>
+
                 {% for category, message in get_flashed_messages(with_categories=true) %}
                     <p class="message {{ category }}" role="status">{{ message }}</p>
                 {% endfor %}
                 <div class="teacher-panel">
+                    <div class="teacher-student-list">
                     {% for child in children %}
                     <details class="student-profile">
-                        <summary>{{ child.username }} · Student #{{ child.id }}</summary>
+                        <summary class="teacher-student-row">
+                            <span class="student-avatar {{ loop.cycle('pink', 'blue', 'yellow') }}-avatar" aria-hidden="true">🧒</span>
+                            <span class="student-details">
+                                <strong>{{ child.username }}</strong>
+                                <small>Student ID: {{ child.id }}</small>
+                            </span>
+                            <span class="student-status">Linked</span>
+                            <span class="teacher-view-button">View</span>
+                        </summary>
                         <form method="post" action="{{ url_for('classroom.edit_goal') }}">
                             <input type="hidden" name="token" value="{{ token }}">
                             <input type="hidden" name="child_id" value="{{ child.id }}">
@@ -121,20 +195,118 @@
                         </form>
                     </details>
                     {% else %}
-                    <p>No children are linked to your classroom. Ask an administrator to link a child to your account.</p>
+                        <p>No children are linked to your classroom. Ask an administrator to link a child to your account.</p>
+                    {% endfor %}
+                    </div>
+                </div>
+            </section>
+
+            <!-- Learning Activities -->
+            <section class="teacher-section" id="activities">
+
+                <div class="teacher-section-heading">
+                    <div>
+                        <h2>🎨 Learning Activities</h2>
+                        <p>Preview upcoming activities. Assignments are currently unavailable.</p>
+                    </div>
+
+                    <button type="button" class="teacher-action-button" disabled>
+                        + Assign Activity
+                    </button>
+                </div>
+
+                <div class="teacher-activity-grid">
+
+                    <div class="teacher-activity-card activity-pink">
+                        <div class="teacher-activity-icon">🧩</div>
+                        <h3>Picture Matching</h3>
+                        <p>Match pictures with their correct pairs.</p>
+                        <span>Coming soon</span>
+                    </div>
+
+                    <div class="teacher-activity-card activity-blue">
+                        <div class="teacher-activity-icon">🔢</div>
+                        <h3>Number Counting</h3>
+                        <p>Learn numbers through fun counting games.</p>
+                        <span>Coming soon</span>
+                    </div>
+
+                    <div class="teacher-activity-card activity-yellow">
+                        <div class="teacher-activity-icon">🔤</div>
+                        <h3>More activities</h3>
+                        <p>New exercises will appear here.</p>
+                        <span>Coming soon</span>
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- Student Progress -->
+            <section class="teacher-section" id="progress">
+
+                <div class="teacher-section-heading">
+                    <div>
+                        <h2>📊 Student Progress</h2>
+                        <p>Celebrate every little achievement!</p>
+                    </div>
+                </div>
+
+                <div class="teacher-panel">
+
+                    {% for child in children %}
+                    <div class="teacher-progress-item">
+                        <div class="teacher-progress-heading">
+                            <strong>{{ child.username }}</strong>
+                            <span>Unavailable</span>
+                        </div>
+                        <div class="teacher-progress-track" aria-hidden="true"></div>
+                    </div>
+                    {% else %}
+                    <p>Link a child to your classroom to see their progress here.</p>
                     {% endfor %}
                 </div>
             </section>
 
-            <section class="teacher-section" id="activities">
-                <div class="teacher-section-heading"><h2>Learning Activities</h2></div>
-                <p class="teacher-panel">Activity assignments are unavailable until the activity catalogue is connected.</p>
+            <!-- Reports -->
+            <section class="teacher-section" id="reports">
+
+                <div class="teacher-section-heading">
+                    <div>
+                        <h2>📄 Reports & Achievements</h2>
+                        <p>Review classroom learning information.</p>
+                    </div>
+                </div>
+
+                <div class="teacher-report-grid">
+
+                    <div class="teacher-report-card">
+                        <div class="teacher-report-icon">📈</div>
+                        <div>
+                            <h3>Progress Reports</h3>
+                            <p>Learning history is currently unavailable.</p>
+                        </div>
+                        <button type="button" class="teacher-view-button" disabled>
+                            View
+                        </button>
+                    </div>
+
+                    <div class="teacher-report-card">
+                        <div class="teacher-report-icon">🏆</div>
+                        <div>
+                            <h3>Student Achievements</h3>
+                            <p>Rewards are currently unavailable.</p>
+                        </div>
+                        <button type="button" class="teacher-view-button" disabled>
+                            View
+                        </button>
+                    </div>
+
+                </div>
+
             </section>
 
-            <section class="teacher-section" id="reports">
-                <div class="teacher-section-heading"><h2>Progress and Reports</h2></div>
-                <p class="teacher-panel">Reports are unavailable until learning history is connected.</p>
-            </section>
 
             <!-- Footer -->
             <footer class="teacher-footer">
