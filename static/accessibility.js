@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let preferences = { ...defaults };
     let currentUtterance = null;
-    let speechQueue = [];
+    let isPaused = false;
     let isReading = false;
 
     // -----------------------------------------
@@ -300,6 +300,11 @@ document.addEventListener("DOMContentLoaded", () => {
             border: 2px solid #777 !important;
         }
 
+        ::highlight(spoken-word) {
+            background-color: #fff3a0;
+            color: #222;
+        }
+
         .access-reading-highlight {
             outline: 3px solid #ff9800 !important;
             background: #fff3a0 !important;
@@ -324,6 +329,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function applyPreferences() {
 
+        speechRateInput.value = preferences.speech_rate;
+        speechRateValue.textContent = preferences.speech_rate.toFixed(1) + "×";
         const body = document.body;
 
         body.classList.remove(
@@ -414,7 +421,16 @@ document.addEventListener("DOMContentLoaded", () => {
     // 5. SAVE PREFERENCES TO DATABASE
     // -----------------------------------------
 
-    async function savePreferences() {
+    // Serialize snapshots so an earlier request cannot overwrite a later edit.
+    let pendingSave = Promise.resolve();
+
+    function savePreferences() {
+        const body = JSON.stringify(preferences);
+        pendingSave = pendingSave.then(() => postPreferences(body));
+        return pendingSave;
+    }
+
+    async function postPreferences(body) {
 
         try {
             status.textContent = "Saving settings...";
@@ -424,7 +440,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 headers: {
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify(preferences)
+                body
             });
 
             const result = await response.json();
@@ -501,12 +517,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // SPEECH READER: ADJUSTABLE PACE + NAVIGATION
     // ==========================================
 
-    let speechRate = 1.0;
     let readingElements = [];
     let currentReadingIndex = -1;
-    let is_Reading = false;
-    let is_Paused = false;
-    let current_Utterance = null;
 
     const speechRateInput = document.getElementById("speech-rate");
     const speechRateValue = document.getElementById("speech-rate-value");
@@ -519,24 +531,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
     speechRateInput.addEventListener("input", event => {
 
-        speechRate = parseFloat(event.target.value);
-
-        speechRateValue.textContent = speechRate.toFixed(1) + "×";
-
+        preferences.speech_rate = event.target.valueAsNumber;
+        speechRateValue.textContent = preferences.speech_rate.toFixed(1) + "×";
+        if (currentUtterance) currentUtterance.rate = preferences.speech_rate;
     });
-
-
-    // ------------------------------------------
-    // STOP SPEECH READER
-    // ------------------------------------------
+    speechRateInput.addEventListener("change", savePreferences);
 
     function stopReading() {
-
-        window.speechSynthesis.cancel();
-
         isReading = false;
-        is_Paused = false;
-        current_Utterance = null;
+        isPaused = false;
+        currentUtterance = null;
+        window.speechSynthesis?.cancel();
+        window.CSS?.highlights?.delete("spoken-word");
 
         document.querySelectorAll(".access-reading-highlight")
             .forEach(element => {
@@ -555,7 +561,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!isReading) return;
 
+        currentUtterance = null;
         window.speechSynthesis.cancel();
+        window.CSS?.highlights?.delete("spoken-word");
 
         if (
             currentReadingIndex < 0 ||
@@ -568,7 +576,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const element = readingElements[currentReadingIndex];
 
-        const text = element.innerText.trim();
+        const raw = element.textContent;
+        const text = raw.trim();
 
         if (!text) {
             moveToNextLine();
@@ -595,11 +604,39 @@ document.addEventListener("DOMContentLoaded", () => {
         currentUtterance = new SpeechSynthesisUtterance(text);
 
         currentUtterance.lang = "en-US";
-        currentUtterance.rate = speechRate;
+        currentUtterance.rate = preferences.speech_rate;
+        const utterance = currentUtterance;
+
+        // Keep line highlighting as fallback for voices without word events.
+        if (preferences.word_highlighting && window.CSS?.highlights && window.Highlight) {
+            utterance.onboundary = event => {
+                if (utterance !== currentUtterance || event.name !== "word") return;
+                const offset = raw.indexOf(text) + event.charIndex;
+                const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+                let start = offset;
+                while (walker.nextNode()) {
+                    const node = walker.currentNode;
+                    if (start >= node.length) {
+                        start -= node.length;
+                        continue;
+                    }
+                    const length = event.charLength || node.data.slice(start).search(/\s|$/);
+                    if (!length) return;
+                    const range = new Range();
+                    range.setStart(node, start);
+                    range.setEnd(node, Math.min(node.length, start + length));
+                    element.classList.remove("access-reading-highlight");
+                    CSS.highlights.set("spoken-word", new Highlight(range));
+                    return;
+                }
+            };
+        }
 
         currentUtterance.onend = () => {
 
-            if (!isReading || isPaused) return;
+            if (utterance !== currentUtterance || !isReading || isPaused) return;
+            window.CSS?.highlights?.delete("spoken-word");
+            element.classList.remove("access-reading-highlight");
 
             // Do not automatically advance.
             // Wait for the child's ArrowDown command.
@@ -609,6 +646,7 @@ document.addEventListener("DOMContentLoaded", () => {
         };
 
         currentUtterance.onerror = event => {
+            if (utterance !== currentUtterance) return;
 
             if (event.error !== "canceled" && event.error !== "interrupted") {
                 readingProgress.textContent = "Speech reading error.";
@@ -812,16 +850,6 @@ document.addEventListener("DOMContentLoaded", () => {
         .addEventListener("click", stopReading);
 
 
-        document.getElementById("read-page").addEventListener(
-            "click",
-            readPage
-        );
-
-        document.getElementById("stop-reading").addEventListener(
-            "click",
-            stopReading
-        );
-
     // -----------------------------------------
     // 8. OPEN AND CLOSE TOOLBAR
     // -----------------------------------------
@@ -859,6 +887,11 @@ document.addEventListener("DOMContentLoaded", () => {
     // 10. INITIALIZE
     // -----------------------------------------
 
-    loadPreferences();
+    // Avoid overwriting edits with a slow initial response.
+    const controls = panel.querySelectorAll("input, select, button");
+    controls.forEach(control => control.disabled = true);
+    loadPreferences().finally(() => {
+        controls.forEach(control => control.disabled = false);
+    });
 
 });
