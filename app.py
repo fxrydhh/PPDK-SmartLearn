@@ -1,4 +1,9 @@
 from collections import Counter
+from progress_tracker.services import (
+    create_progress_table,
+    get_progress_summary
+)
+from progress_tracker.routes import progress
 
 from dashboards.classroom import create_classroom_table, list_children, list_memberships
 from dashboards.routes import classroom, form_token, require_role
@@ -32,7 +37,9 @@ create_users_table()
 create_accessibility_preferences_table()
 ensure_speech_rate_column()
 create_classroom_table()
+create_progress_table()
 app.register_blueprint(classroom)
+app.register_blueprint(progress)
 
 # Ensure existing child accounts have default preferences
 ensure_child_accessibility_preferences()
@@ -112,7 +119,12 @@ def child_dashboard():
     if session.get("role") != "Child":
         return "Access denied! Child account required.", 403
 
-    return render_template("child_dashboard.html")
+    progress_summary = get_progress_summary(session["user_id"])
+
+    return render_template(
+    "child_dashboard.html",
+     progress_summary=progress_summary
+     )
 
 
 @app.route("/teacher-dashboard")
