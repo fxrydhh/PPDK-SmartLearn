@@ -45,28 +45,6 @@
         return `<span class="${cls}" aria-hidden="true">${EMOJIS[key] || "⭐"}</span>`;
     }
 
-    function wireAccessibilityButton() {
-        const openBtn = document.getElementById("open-accessibility-btn");
-        if (!openBtn) return;
-        openBtn.addEventListener("click", () => {
-            const toggle = document.getElementById("accessibility-toggle");
-            if (toggle) {
-                toggle.click();
-                toggle.focus();
-            }
-        });
-        document.addEventListener("keydown", (event) => {
-            if (event.key !== "Escape") return;
-            const panel = document.getElementById("accessibility-panel");
-            const toggle = document.getElementById("accessibility-toggle");
-            if (panel && !panel.hidden && toggle) {
-                panel.hidden = true;
-                toggle.setAttribute("aria-expanded", "false");
-                toggle.focus();
-            }
-        });
-    }
-
     function playTone(kind) {
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -415,7 +393,6 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-        wireAccessibilityButton();
         wireSmoothRewardsLink();
 
         const playerRoot = document.getElementById("activity-app");

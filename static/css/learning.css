@@ -5,8 +5,7 @@
 body.child-dashboard,
 body.activity-page {
     --sl-focus: #D97706;
-    /* Reserve space at the top for Person 3's fixed Accessibility button. */
-    padding-top: 76px;
+    padding-top: 10px;
 }
 
 body.child-dashboard [hidden],
@@ -857,7 +856,7 @@ body.access-simplified .choice-card {
 @media (max-width: 640px) {
     body.child-dashboard,
     body.activity-page {
-        padding: 72px 14px 28px;
+        padding: 12px 14px 28px;
     }
 
     .dashboard-actions,
@@ -917,4 +916,42 @@ body.access-simplified .choice-card {
         transition: none !important;
         transform: none !important;
     }
+}
+
+body.child-dashboard {
+    background: white;
+    padding-inline: clamp(14px, 1.65vw, 24px);
+    font: 18px/1.4 Verdana, Arial, sans-serif;
+}
+
+.child-dashboard .dashboard-container { max-width: 1375px; }
+.child-dashboard .dashboard-header { flex-wrap: wrap; margin-bottom: 28px; }
+.child-dashboard .dashboard-header h1 { font-size: 1.67em; margin-bottom: 4px; }
+.child-dashboard .access-tools:not(:has(button:not([hidden]), output:not(:empty))) { display: none; }
+.child-dashboard .activity-grid { gap: max(22px, var(--gap, 10px)); }
+.child-dashboard .activity-card { min-width: 0; overflow-wrap: anywhere; }
+.child-dashboard .dashboard-actions { gap: var(--gap, 10px); }
+body.child-dashboard .dashboard-nav-btn { font-size: .84em; }
+.child-dashboard .start-learning-btn { font-size: .9em; }
+
+@media (min-width: 1200px) {
+    .child-dashboard .dashboard-container { font-size: 1.25em; }
+    .child-dashboard .dashboard-header { margin-bottom: 29px; }
+    .child-dashboard .dashboard-actions { gap: max(13px, var(--gap, 10px)); }
+    body.child-dashboard .dashboard-nav-btn { padding: 12px 23px; border-radius: 19px; }
+    .child-dashboard .logout-button { padding: 13px 28px; border-radius: 19px; }
+    .child-dashboard .welcome-card { padding: 37px 38px; border-radius: 31px; margin-bottom: 43px; }
+    .child-dashboard .welcome-mascot { font-size: 106px; }
+    .child-dashboard .start-learning-btn { min-height: 63px; padding: 16px 28px; border-radius: 19px; }
+    .child-dashboard .activities-section > p { margin-bottom: 22px; }
+    .child-dashboard .activity-grid { gap: 27px; }
+    .child-dashboard .activity-card { padding: 31px; border-radius: 29px; border-top-width: 7px; }
+    .child-dashboard .activity-icon { font-size: 68px; }
+    .child-dashboard .activity-status-tag { font-size: .72em; padding: 5px 13px; }
+    .child-dashboard .play-activity-btn { padding: 15px 20px; border-radius: 19px; }
+}
+
+@media (max-width: 480px) {
+    .child-dashboard .welcome-mascot { display: none; }
+    .child-dashboard .dashboard-actions > * { flex: 1 1 100%; text-align: center; }
 }

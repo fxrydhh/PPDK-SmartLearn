@@ -10,6 +10,8 @@
           href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/learning.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static',filename='access/page.css') }}">
+    <script defer src="{{ url_for('static',filename='access/practice.js') }}"></script>
 </head>
 
 <body data-child="{{ session.user_id }}" class="child-dashboard">
@@ -23,16 +25,20 @@
             </div>
 
             <nav class="dashboard-actions" aria-label="Child navigation">
-                <button type="button" id="open-accessibility-btn" class="dashboard-nav-btn">
+                <a href="{{ url_for('access.settings') }}" accesskey="a" id="open-accessibility-btn" class="dashboard-nav-btn">
                     Accessibility Settings
-                </button>
+                </a>
                 <a href="#my-rewards" class="dashboard-nav-btn">My Rewards</a>
                 <a href="{{ url_for('logout') }}" class="logout-button">
                     Log Out
                 </a>
             </nav>
         </header>
-
+        <nav class="access-tools" aria-label="Accessibility">
+            <button id="read-page" hidden>Read page</button>
+            <button id="stop-reading" hidden>Stop reading</button>
+            <output id="reading-progress"></output>
+        </nav>
         <div id="sync-banner" class="sync-banner" role="status" aria-live="polite" hidden></div>
 
         <section class="welcome-card">
@@ -148,6 +154,11 @@
             </div>
             {% endif %}
         </section>
+
+        <details id="practice-area" hidden>
+            <summary>Try counting · unscored practice</summary>
+            <div id="exercise" class="practice"></div>
+        </details>
 
         <footer class="dashboard-footer">
             Made with 💗 for little learners!

@@ -1,0 +1,85 @@
+@font-face{font-family:OpenDyslexic;src:url(opendyslexic-latin-400-normal.woff2);font-display:swap}
+@font-face{font-family:OpenDyslexic;src:url(opendyslexic-latin-700-normal.woff2);font-weight:700;font-display:swap}
+.settings{background:#f5f6fc;color:#222047;font:17px/1.5 "Trebuchet MS",Arial,sans-serif;margin:0}
+.settings *{box-sizing:border-box}
+.settings [hidden],.practice [hidden]{display:none!important}
+.settings header,.settings main{max-width:1080px;margin:auto;padding:20px 4%}
+.settings header,.settings label,.settings .actions,.access-tools,.practice .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.settings header strong{font-size:22px;color:#5038ad}
+.settings a,.access-tools a{color:inherit}
+.settings .eyebrow{font-size:15px;color:#57517d;font-weight:bold}
+.settings h1{font-size:clamp(30px,5vw,44px);line-height:1.15;margin:12px 0}
+.settings h2{font-size:21px;margin:0 0 14px}
+.settings :is(button,select),.access-tools :is(a,button),.practice button{
+ font:inherit;font-weight:600;color:#312967;background:white;border:1px solid #9996b8;border-radius:12px;
+ padding:10px 15px;cursor:pointer;min-height:46px;max-width:100%;overflow-wrap:anywhere}
+.settings :is(button,select):hover{background:#eae7ff}
+.settings .primary,.settings button.primary:hover{background:#5039b1;color:white;border-color:#5039b1}
+.settings :focus-visible,.access-tools :focus-visible,.practice :focus-visible{outline:4px solid #12789e;outline-offset:3px;box-shadow:0 0 0 3px white}
+.settings #presets{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0}
+.settings #presets button{display:flex;gap:12px;align-items:center;text-align:left;border-color:#cecbe3}
+#presets span{display:grid;place-items:center;background:#eae4ff;border-radius:10px;width:36px;min-width:36px;height:36px}
+#presets button:nth-child(3n+2) span{background:#ffedc6}
+#presets button:nth-child(3n) span{background:#c9f2ea}
+.settings .layout{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:start}
+.settings :is(details,aside,#review){background:white;border:1px solid #dbd9eb;border-radius:18px;padding:18px;margin-bottom:12px;min-width:0}
+.settings summary{font-size:19px;font-weight:bold;cursor:pointer;padding:5px}
+.settings label{border-top:1px solid #eeeaf8;margin-top:12px;padding-top:12px}
+.settings input{accent-color:#5136ac;vertical-align:middle}
+.settings input[type=checkbox]{width:26px;height:26px;cursor:pointer}
+.settings aside{position:sticky;top:12px}
+.settings footer{position:sticky;bottom:0;background:#f5f6fc;padding:12px 0;border-top:1px solid #d6d3e9}
+.settings #notice:not(:empty){padding-bottom:10px}
+.settings .actions button:last-of-type,.settings #next{margin-left:auto}
+.settings #review{max-width:720px;margin:22px auto}
+.settings #review h2{margin-top:24px}
+.settings :is(input,select,summary){scroll-margin-bottom:180px}
+.access-tools{justify-content:center;margin:18px auto}
+.access-tools output{width:100%;text-align:center}
+.practice,body.custom.themed{
+ background:var(--paper)!important;color:var(--ink)!important}
+.practice,body.custom{font-family:var(--face)!important;
+ font-size:var(--size)!important;letter-spacing:var(--letters);line-height:var(--lines)}
+.custom.heavy,.custom.heavy *{font-weight:bold!important}
+.custom.still,.custom.still *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.child-dashboard.custom :is(h1,h2,h3,p,span,strong,button,a),.practice :is(p,button,strong){
+ font-family:inherit!important;letter-spacing:inherit;line-height:inherit;overflow-wrap:anywhere}
+body.custom :is(p,.play-activity-btn,.logout-button){font-size:inherit!important}
+body.custom.themed :is(.activity-stage,.completion-panel,.activity-card,.welcome-card,.progress-card,.dashboard-header,.dashboard-footer,.dashboard-container){
+ background:var(--paper)!important;color:var(--ink)!important;border-color:currentColor}
+body.custom.themed :is(p,h1,h2,h3,span,strong){color:inherit!important}
+.custom.simple :is(.activity-icon,.welcome-mascot,.ornament),.custom.focus :is(.welcome-card,.dashboard-footer,.ornament,.activity-icon){display:none!important}
+.practice{padding:20px;border:2px solid currentColor;border-radius:18px;text-align:center;margin:12px auto;overflow-wrap:anywhere}
+.practice .row{justify-content:center;gap:var(--gap);margin:12px 0}
+.custom :is(button,a),.practice button{min-height:var(--hit)!important;min-width:var(--hit);font-size:inherit;display:inline-flex;align-items:center;justify-content:center}
+.custom :is(.access-tools,.dashboard-header){gap:var(--gap);flex-wrap:wrap}
+.custom.themed :is(button,a):not([hidden]),.practice :is(button,a):not([hidden]){background:var(--ink)!important;color:var(--paper)!important;border:2px solid currentColor;border-radius:12px;padding:10px}
+.practice .result{display:block;font-weight:bold;padding:8px;border-radius:10px}
+.practice .result[data-ok]{color:white;background:var(--bad)}
+.practice .result[data-ok=true]{background:var(--good)}
+.practice .fruit{font-size:1.6em;letter-spacing:0}
+.practice .drop{border:2px dashed currentColor;border-radius:12px;padding:12px}
+.practice p{margin:10px 0}
+.access-reading-highlight, .practice mark{color:#211800!important;background:#ffe378!important}
+@media(max-width:780px){
+ .settings .layout{display:flex;flex-direction:column;align-items:stretch;gap:0}
+ .settings aside{position:static}
+ .settings #presets{grid-template-columns:1fr 1fr}
+ .settings #presets button{padding:8px;font-size:15px;gap:6px}
+ .settings footer{position:static}
+ .settings .actions button{flex:auto}
+ .practice{padding:12px}
+}
+.child-dashboard.custom [hidden]{display:none!important}
+.custom .practice .result[data-ok]{color:white!important}
+.custom .practice .result[data-ok=true]{background:var(--good)!important}
+.custom .practice .result[data-ok=false]{background:var(--bad)!important}
+.custom :is(button,a,summary):focus-visible{outline:4px solid var(--ink);outline-offset:4px}
+.custom #practice-area summary{cursor:pointer;padding:14px;text-align:center;font-weight:bold}
+.custom .practice .row{gap:var(--gap)}
+.custom .practice .fruit{font-size:1.6em!important}
+.custom .progress-info{flex-wrap:wrap}
+.settings .practice .answers button{font-size:inherit;font-family:inherit}
+.settings .practice .question{font-size:inherit}
+.custom .access-reading-highlight{background:#ffe378!important;color:#211800!important}
+::highlight(spoken-word){background:#ffe378;color:#211800}

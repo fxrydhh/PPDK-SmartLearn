@@ -1,6 +1,7 @@
 from collections import Counter
 from contextlib import closing
 
+from access_settings import access
 from database.db import get_db_connection
 from dashboards.assignment_service import create_assignment_table, get_teacher_assignments
 from learning.activity_manager import create_content_table, catalogue
@@ -51,6 +52,7 @@ with closing(get_db_connection()) as db, db:
 app.register_blueprint(progress)
 app.register_blueprint(classroom)
 app.register_blueprint(learning_bp)
+app.register_blueprint(access)
 
 # Ensure existing child accounts have default preferences
 ensure_child_accessibility_preferences()

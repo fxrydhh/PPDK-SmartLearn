@@ -1215,3 +1215,82 @@ body.teacher-dashboard {
     min-width: 0;
     overflow-wrap: anywhere;
 }
+
+
+/* Accessibility Settings Page */
+
+.accessibility-page {
+    background: #f4f6fb;
+    font-family: Arial, sans-serif;
+    padding: 30px 15px;
+}
+
+.accessibility-container {
+    max-width: 850px;
+    margin: auto;
+}
+
+.accessibility-header {
+    margin-bottom: 25px;
+}
+
+.accessibility-header h1 {
+    color: #33345c;
+    font-size: 30px;
+}
+
+.back-link {
+    text-decoration: none;
+    color: #5145a5;
+    font-weight: bold;
+}
+
+.settings-card {
+    background: white;
+    padding: 25px;
+    margin-bottom: 20px;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+}
+
+.settings-card h2 {
+    color: #5145a5;
+    margin-bottom: 20px;
+}
+
+.settings-card label {
+    display: block;
+    margin: 15px 0 8px;
+}
+
+.settings-card select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+}
+
+.settings-card input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+}
+
+.settings-card button,
+.settings-actions button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 15px;
+}
+
+.settings-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+#save-accessibility {
+    background: #5145a5;
+    color: white;
+}
