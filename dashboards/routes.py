@@ -1,8 +1,13 @@
+from contextlib import closing
 from functools import wraps
 from secrets import compare_digest, token_hex
 
-from flask import Blueprint, abort, flash, redirect, request, session, url_for
+from flask import Blueprint, render_template, abort, flash, redirect, request, session, url_for
 
+from database.db import get_db_connection
+from progress_tracker.services import get_child_progress, get_progress_summary, calculate_stars
+from .assignment_service import create_assignment
+from .classroom import list_children
 from .classroom import change_membership, save_goal
 
 classroom = Blueprint("classroom", __name__)
@@ -68,3 +73,44 @@ def edit_goal():
     else:
         flash("Learning goal saved.", "success")
     return redirect(url_for("teacher_dashboard", _anchor="students"))
+
+@classroom.post("/teacher/assignments")
+@require_role("Teacher")
+def assign():
+    from learning import is_assignable
+    with closing(get_db_connection()) as db, db:
+        try:
+            create_assignment(db, session["user_id"], account_id("child_id"),
+                              request.form.get("activity_id"), is_assignable=is_assignable)
+        except PermissionError:
+            abort(403)
+        except ValueError:
+            abort(400)
+    flash("Activity assigned.", "success")
+    return redirect(url_for("teacher_dashboard", _anchor="activities"))
+
+
+@classroom.get("/teacher/reports/<int:child_id>")
+@require_role("Teacher")
+def report(child_id):
+    from learning.activity_manager import catalogue
+    child = next((c for c in list_children(session["user_id"]) if c["id"] == child_id), None)
+    if child is None:
+        abort(404)
+    return render_template("report.html", child=child, activities=catalogue(),
+                           history=get_child_progress(child_id), stars=calculate_stars,
+                           summary=get_progress_summary(child_id))
+
+
+@classroom.post("/admin/content")
+@require_role("Administrator")
+def content():
+    from learning.activity_manager import save_content
+    try:
+        save_content(request.form.get("activity_id"), request.form.get("base"),
+                     request.form.get("title", "").strip(), request.form.get("description", "").strip(),
+                     request.form.get("instruction", "").strip(), request.form.get("count", type=int))
+    except ValueError:
+        abort(400)
+    flash("Activity saved.", "success")
+    return redirect(url_for("admin_dashboard", _anchor="content"))

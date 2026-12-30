@@ -47,6 +47,95 @@ class LearningActivityTests(unittest.TestCase):
             sess.clear()
             sess.update(user_id=user_id, username=user["username"], role=user["role"])
 
+    def token_for(self, page):
+        self.assertEqual(self.client.get(page).status_code, 200)
+        with self.client.session_transaction() as sess:
+            return sess["classroom_token"]
+
+    def test_assignment_completion_report_and_replay(self):
+        import re
+        self.login_as(1)
+        form = dict(token=self.token_for("/teacher-dashboard"), child_id=2,
+                    activity_id="picture_matching")
+        post = self.client.post
+        self.assertEqual(post("/teacher/assignments", data=dict(form, child_id=3)).status_code, 403)
+        self.assertEqual(post("/teacher/assignments", data=dict(form, activity_id="bad")).status_code, 400)
+        self.assertEqual(post("/teacher/assignments", data=form).status_code, 302)
+        self.assertEqual(self.client.get("/teacher/reports/3").status_code, 404)
+        self.assertIn(b"No attempts yet", self.client.get("/teacher/reports/2").data)
+        self.login_as(2)
+        self.assertEqual(self.client.get("/teacher/reports/2").status_code, 403)
+        self.assertIn("picture_matching", self.client.get("/api/child/progress").json["assigned_activity_ids"])
+        page = self.client.get("/activities/picture_matching")
+        key = re.search(rb'data-play="([^"]+)"', page.data)[1].decode()
+        result = dict(score=4, max_score=5, correct_count=5, incorrect_count=1,
+                      attempts=6, completion_id=key, child_id=2)
+        url = "/api/activities/picture_matching/complete"
+        first = post(url, json=result)
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(first.json["record"]["stars_earned"], 3)
+        self.assertEqual(post(url, json=result).json["record"], first.json["record"])
+        self.assertEqual(post(url, json=dict(result, score=5)).status_code, 400)
+        history = self.client.get("/api/progress/history").json
+        self.assertEqual(len(history), 1)
+        self.assertEqual(history[0]["score"], 80)
+        self.assertEqual(history[0]["incorrect_count"], 1)
+        self.login_as(1)
+        report = self.client.get("/teacher/reports/2").data
+        for field in (b"Picture Matching", b"80.0%", b"4/5", b"3 stars", b"5 / 1"):
+            self.assertIn(field, report)
+        self.login_as(2)
+        again = post(url, json=dict(result, completion_id="new-play")).json["summary"]
+        self.assertEqual((again["completed_count"], again["total_stars"]), (2, 3))
+
+    def test_concurrent_retries(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from progress_tracker.services import save_progress, get_child_progress
+
+        def retry(_):
+            return save_progress(2, "number_counting", 3, 5, completion_id="same-play")
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            saved = list(pool.map(retry, range(8)))
+        self.assertEqual(len({row["progress_id"] for row in saved}), 1)
+        self.assertEqual(len(get_child_progress(2)), 1)
+
+    def test_legacy_import_twice(self):
+        from progress_tracker.services import save_progress, get_child_progress
+        save_progress(2, "number_counting", 2, 5)
+        with closing(db.get_db_connection()) as conn, conn:
+            conn.execute("""CREATE TABLE activity_results AS SELECT 1 AS id, 2 AS child_id,
+                'picture_matching' AS activity_id, 0 AS score, 5 AS max_score, 10 AS attempts,
+                5 AS correct_count, 5 AS incorrect_count, 1 AS stars_earned,
+                'Completed' AS status, '2025-01-01' AS completed_at""")
+        create_progress_table()
+        create_progress_table()
+        rows = get_child_progress(2)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[-1]["score"], 0)
+        self.assertEqual(rows[-1]["incorrect_count"], 5)
+        self.assertEqual(rows[-1]["completed_at"], "2025-01-01")
+
+    def test_admin_content(self):
+        from learning.activity_manager import create_content_table
+        with closing(db.get_db_connection()) as conn, conn:
+            create_content_table(conn)
+        self.login_as(4)
+        form = dict(token=self.token_for("/admin-dashboard"), base="picture_matching",
+                    title="Practice", description="Match pairs", instruction="Pick one", count=3)
+        self.assertEqual(self.client.post("/admin/content", data=form).status_code, 302)
+        invalid = dict(form, base="number_counting", count=10)
+        self.assertEqual(self.client.post("/admin/content", data=invalid).status_code, 400)
+        item = next(a for a in list_activities() if a["title"] == "Practice")
+        form.update(activity_id=item["id"], title="More practice")
+        self.assertEqual(self.client.post("/admin/content", data=form).status_code, 302)
+        self.login_as(1)
+        form["token"] = self.token_for("/teacher-dashboard")
+        self.assertEqual(self.client.post("/admin/content", data=form).status_code, 403)
+        self.assertIn(b"More practice", self.client.get("/teacher-dashboard").data)
+        self.login_as(2)
+        self.assertIn(b"More practice", self.client.get("/activities/" + item["id"]).data)
+
     def test_catalogue_and_assignment_service_integration(self):
         ids = [item["id"] for item in list_activities()]
         self.assertIn("picture_matching", ids)

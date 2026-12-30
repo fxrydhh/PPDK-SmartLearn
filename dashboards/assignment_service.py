@@ -7,7 +7,7 @@ No Flask routes, database initialization or catalogue entries run on import.
 
 
 def create_assignment_table(db):
-    """Opt-in prototype schema. Confirm retention rules before app integration."""
+    """Assignments belong to a classroom link and expire when it is removed."""
     # No SQLite type affinity on activity_id: preserve integer and text keys.
     db.execute("""
         CREATE TABLE IF NOT EXISTS activity_assignments (

@@ -2,7 +2,7 @@
 (function () {
     "use strict";
 
-    const PENDING_KEY = "smartlearn_pending_results";
+    const PENDING_KEY = "smartlearn_pending_results_" + document.body.dataset.child;
 
     const EMOJIS = {
         hippo: "🦛",
@@ -135,22 +135,7 @@
                 banner.textContent = `Saved ${syncedCount} pending activity result${syncedCount === 1 ? "" : "s"}.`;
                 banner.hidden = false;
             }
-            refreshDashboardSummary();
-        }
-    }
-
-    async function refreshDashboardSummary() {
-        const completedEl = document.getElementById("completed-count");
-        const starsEl = document.getElementById("total-stars");
-        if (!completedEl || !starsEl) return;
-        try {
-            const response = await fetch("/api/child/progress");
-            if (!response.ok) return;
-            const data = await response.json();
-            completedEl.textContent = String(data.completed_count);
-            starsEl.textContent = `${data.total_stars} ⭐`;
-        } catch (_err) {
-            // Leave server-rendered counts in place if offline.
+            window.location.reload();
         }
     }
 
@@ -227,7 +212,7 @@
             stimulusStage.innerHTML = "";
             choicesGrid.innerHTML = "";
 
-            if (activityId === "picture_matching") {
+            if (root.dataset.activityType === "picture_matching") {
                 const targetFrame = document.createElement("div");
                 targetFrame.className = "target-frame";
                 targetFrame.setAttribute("role", "img");
@@ -259,7 +244,7 @@
                 btn.className = "choice-card";
                 btn.dataset.choiceId = choice.id;
 
-                if (activityId === "picture_matching") {
+                if (root.dataset.activityType === "picture_matching") {
                     btn.innerHTML = `${emojiHtml(choice.id)}<span class="choice-status" aria-hidden="true"></span>`;
                     btn.setAttribute("aria-label", choice.label);
                 } else {
@@ -355,10 +340,9 @@
             }
         }
 
-        function computeLocalStars(score, maxScore, attempts) {
-            if (score === maxScore && attempts <= maxScore + 1) return 3;
-            if ((score === maxScore && attempts <= maxScore + 3) || (score / maxScore) >= 0.7) return 2;
-            return 1;
+        function computeLocalStars(score, maxScore) {
+            const percent = 100 * score / maxScore;
+            return percent >= 80 ? 3 : percent >= 50 ? 2 : 1;
         }
 
         function finishActivity() {
@@ -372,7 +356,7 @@
             completionPanel.hidden = false;
 
             const maxScore = rounds.length;
-            const localStars = computeLocalStars(firstTryCorrect, maxScore, totalAttempts);
+            const localStars = computeLocalStars(firstTryCorrect, maxScore);
             document.getElementById("final-score").textContent = `${firstTryCorrect} / ${maxScore}`;
             document.getElementById("final-attempts").textContent = String(totalAttempts);
             document.getElementById("final-stars").textContent = `${localStars} ⭐`;
@@ -381,6 +365,8 @@
             renderCompletionStars(localStars);
 
             lastPayload = {
+                completion_id: root.dataset.play,
+                child_id: Number(document.body.dataset.child),
                 score: firstTryCorrect,
                 max_score: maxScore,
                 attempts: totalAttempts,
@@ -401,7 +387,7 @@
 
         retrySaveBtn.addEventListener("click", () => {
             if (!lastPayload) return;
-            const pending = readPending().filter((item) => item.payload !== lastPayload);
+            const pending = readPending().filter((item) => item.payload.completion_id !== lastPayload.completion_id);
             writePending(pending);
             saveResult(lastPayload);
         });

@@ -21,6 +21,11 @@ class DashboardTests(unittest.TestCase):
         from app import app
         db.create_users_table()
         create_classroom_table()
+        from progress_tracker.services import create_progress_table
+        from dashboards.assignment_service import create_assignment_table
+        create_progress_table()
+        with closing(db.get_db_connection()) as connection, connection:
+            create_assignment_table(connection)
         with closing(db.get_db_connection()) as connection, connection:
             connection.executemany(
                 "INSERT INTO users (username, role, password_hash) VALUES (?, ?, 'unused')",

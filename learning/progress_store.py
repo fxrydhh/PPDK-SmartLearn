@@ -1,52 +1,16 @@
-"""Lightweight SQLite storage for completed activities and earned rewards.
-
-shortcut: Person 4's Progress Tracker is not on main yet; this table uses the
-same core fields so Person 4 can extend or swap storage behind these helpers.
-"""
+"""Adapt tracker history to the learning player and rewards dashboard."""
 from contextlib import closing
 
 from database.db import get_db_connection
-from .activity_manager import get_activity, is_assignable
-
-
-_CREATE_TABLE_SQL = """
-    CREATE TABLE IF NOT EXISTS activity_results (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        child_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        activity_id TEXT NOT NULL,
-        score INTEGER NOT NULL,
-        max_score INTEGER NOT NULL,
-        attempts INTEGER NOT NULL,
-        correct_count INTEGER NOT NULL,
-        incorrect_count INTEGER NOT NULL,
-        stars_earned INTEGER NOT NULL,
-        status TEXT NOT NULL DEFAULT 'Completed',
-        completed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-    )
-"""
-
-
-def create_progress_table(conn=None):
-    """Create the activity_results table if it does not exist."""
-    if conn is not None:
-        conn.execute(_CREATE_TABLE_SQL)
-        return
-    with closing(get_db_connection()) as db, db:
-        db.execute(_CREATE_TABLE_SQL)
+from progress_tracker import services
+from .activity_manager import catalogue, get_activity, is_assignable
 
 
 def calculate_stars(score, max_score, attempts):
-    """Award 1 to 3 stars; completing an activity always earns at least 1 star."""
-    if max_score <= 0:
-        raise ValueError("max_score must be positive.")
-    if score == max_score and attempts <= max_score + 1:
-        return 3
-    if (score == max_score and attempts <= max_score + 3) or (score / max_score) >= 0.7:
-        return 2
-    return 1
+    return services.calculate_stars(services.calculate_score(score, max_score))
 
 
-def compute_badges(rows):
+def compute_badges(rows, total_stars=None):
     """Derive earned badges strictly from saved completion rows."""
     badges = []
     if len(rows) >= 1:
@@ -71,7 +35,12 @@ def compute_badges(rows):
             "description": "Completed Number Counting.",
             "icon": "count",
         })
-    total_stars = sum(int(row["stars_earned"]) for row in rows)
+    if total_stars is None:
+        best = {}
+        for row in rows:
+            key = row["activity_id"]
+            best[key] = max(best.get(key, 0), row["stars_earned"])
+        total_stars = sum(best.values())
     if total_stars >= 5:
         badges.append({
             "id": "star_explorer",
@@ -94,6 +63,7 @@ def record_activity_result(
     attempts,
     correct_count,
     incorrect_count,
+    completion_id=None,
 ):
     """Validate and save one completed activity result."""
     if not _is_strict_int(child_id) or child_id <= 0:
@@ -116,44 +86,28 @@ def record_activity_result(
     if correct_count < 0 or incorrect_count < 0:
         raise ValueError("counts cannot be negative.")
 
-    stars_earned = calculate_stars(score, max_score, attempts)
-
-    with closing(get_db_connection()) as db, db:
-        create_progress_table(db)
-        cursor = db.execute(
-            """
-            INSERT INTO activity_results (
-                child_id,
-                activity_id,
-                score,
-                max_score,
-                attempts,
-                correct_count,
-                incorrect_count,
-                stars_earned,
-                status
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Completed')
-            """,
-            (
-                child_id,
-                activity_id,
-                score,
-                max_score,
-                attempts,
-                correct_count,
-                incorrect_count,
-                stars_earned,
-            ),
-        )
-        row = db.execute(
-            "SELECT * FROM activity_results WHERE id = ?",
-            (cursor.lastrowid,),
-        ).fetchone()
-    return dict(row)
+    if max(attempts, correct_count, incorrect_count) >= 2**63:
+        raise ValueError("Result too large.")
+    if (max_score != get_activity(activity_id)["round_count"] or
+            correct_count != max_score or attempts != correct_count + incorrect_count or
+            incorrect_count < max_score - score):
+        raise ValueError("Inconsistent activity result.")
+    saved = services.save_progress(
+        child_id, activity_id, score, max_score, attempts,
+        completion_id=completion_id, correct_count=correct_count, incorrect_count=incorrect_count,
+    )
+    with closing(get_db_connection()) as db:
+        row = db.execute("SELECT * FROM learning_progress WHERE id=?",
+                         (saved["progress_id"],)).fetchone()
+    return player_result(row)
 
 
-def _get_assigned_activity_ids(db, child_id):
+def player_result(row):
+    return dict(row, score=row["correct_answers"], max_score=row["total_questions"],
+                stars_earned=services.calculate_stars(row["score"]))
+
+
+def _get_assigned_activity_ids(db, child_id, activities):
     table_exists = db.execute(
         "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'activity_assignments'"
     ).fetchone()
@@ -168,25 +122,17 @@ def _get_assigned_activity_ids(db, child_id):
         """,
         (child_id,),
     ).fetchall()
-    return [row["activity_id"] for row in rows if is_assignable(row["activity_id"])]
+    return [row["activity_id"] for row in rows if row["activity_id"] in activities]
 
 
 def get_child_dashboard_data(child_id):
     """Return real completion stats, stars, badges, recent rows, and assignments."""
+    activities = catalogue()
     with closing(get_db_connection()) as db:
-        create_progress_table(db)
-        rows = db.execute(
-            """
-            SELECT *
-            FROM activity_results
-            WHERE child_id = ?
-            ORDER BY completed_at DESC, id DESC
-            """,
-            (child_id,),
-        ).fetchall()
-        assigned_ids = _get_assigned_activity_ids(db, child_id)
+        assigned_ids = _get_assigned_activity_ids(db, child_id, activities)
 
-    row_dicts = [dict(row) for row in rows]
+    row_dicts = [player_result(row) for row in services.get_child_progress(child_id)
+                 if row["status"] == "Completed"]
     activity_stats = {}
     for row in row_dicts:
         aid = row["activity_id"]
@@ -206,7 +152,7 @@ def get_child_dashboard_data(child_id):
 
     recent_results = []
     for row in row_dicts[:5]:
-        meta = get_activity(row["activity_id"])
+        meta = activities.get(row["activity_id"])
         recent_results.append({
             "id": row["id"],
             "activity_id": row["activity_id"],
@@ -219,10 +165,11 @@ def get_child_dashboard_data(child_id):
             "completed_at": row["completed_at"],
         })
 
+    total_stars = services.get_total_stars(child_id)
     return {
         "completed_count": len(row_dicts),
-        "total_stars": sum(int(row["stars_earned"]) for row in row_dicts),
-        "badges": compute_badges(row_dicts),
+        "total_stars": total_stars,
+        "badges": compute_badges(row_dicts, total_stars),
         "activity_stats": activity_stats,
         "recent_results": recent_results,
         "assigned_activity_ids": assigned_ids,

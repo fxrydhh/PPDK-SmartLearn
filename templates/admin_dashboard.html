@@ -170,7 +170,30 @@
             <h2>📊 System overview</h2>
             <p>Children: {{ counts['Child'] }} · Teachers: {{ counts['Teacher'] }}
                 · Administrators: {{ counts['Administrator'] }}</p>
-            <p>Learning progress and content management are unavailable until the learning modules are connected.</p>
+            <p>{{ overall.submissions }} completions{% if overall.submissions %} · Average score {{ overall.average }}%{% endif %}</p>
+        </section>
+        <section class="progress-card" id="content">
+            <h2>Learning content</h2>
+            {% for item in [none] + activities %}
+            <details>
+                <summary>{{ 'Edit ' ~ item.title if item else 'Add activity' }}</summary>
+                <form action="{{ url_for('classroom.content') }}" method="post">
+                    <input type="hidden" name="token" value="{{ token }}">
+                    {% if item %}
+                    <input type="hidden" name="activity_id" value="{{ item.id }}">
+                    {% else %}
+                    <label>Exercise <select name="base">
+                        {% for a in activities if a.id == a.base %}<option value="{{ a.id }}">{{ a.title }}</option>{% endfor %}
+                    </select></label>
+                    <label>Rounds <input type="number" name="count" min="1" max="9" value="5" required></label>
+                    {% endif %}
+                    <p><label>Title <input name="title" maxlength="80" required value="{{ item.title }}"></label></p>
+                    <p><label>Description <textarea name="description" maxlength="300" required>{{ item.description }}</textarea></label></p>
+                    <p><label>Instructions <textarea name="instruction" maxlength="300" required>{{ item.instruction }}</textarea></label></p>
+                    <button>Save activity</button>
+                </form>
+            </details>
+            {% endfor %}
         </section>
 
         <section class="progress-card">

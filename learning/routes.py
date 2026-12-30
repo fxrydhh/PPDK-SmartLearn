@@ -1,4 +1,6 @@
 """Flask routes for interactive learning activities and completion handoff."""
+from uuid import uuid4
+
 from flask import Blueprint, abort, jsonify, render_template, request, session
 
 from dashboards.routes import require_role
@@ -23,8 +25,11 @@ def play_activity(activity_id):
     if activity is None:
         abort(404)
     rounds = build_activity_session(activity_id)
+    play_id = uuid4().hex
+    session["play_" + activity_id] = play_id
     return render_template(
         "activity_player.html",
+        play_id=play_id,
         activity=activity,
         rounds=rounds,
         username=session.get("username", ""),
@@ -44,6 +49,12 @@ def complete_activity(activity_id):
     if not isinstance(data, dict):
         return jsonify({"message": "Invalid JSON payload."}), 400
 
+    if data.get("child_id", session["user_id"]) != session["user_id"]:
+        abort(403)
+    completion_id = data.get("completion_id", session.get("play_" + activity_id))
+    if not isinstance(completion_id, str) or not 1 <= len(completion_id.strip()) <= 100:
+        return jsonify({"message": "Missing or invalid completion ID."}), 400
+
     required_fields = (
         "score",
         "max_score",
@@ -62,6 +73,7 @@ def complete_activity(activity_id):
         record = record_activity_result(
             child_id=session["user_id"],
             activity_id=activity_id,
+            completion_id=completion_id,
             **values,
         )
     except ValueError as exc:

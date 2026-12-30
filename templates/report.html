@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Progress report · {{ child.username }}</title>
+<style>
+body {font: 1rem/1.6 system-ui; color:#173354; margin:4%; overflow:auto}
+table {border-collapse:collapse; width:100%}
+th,td {padding:.7rem; text-align:left; border-bottom:1px solid #abc}
+th {background:#edf6ff}
+button {padding:.7rem; margin-left:1rem}
+@media print {nav {display:none}}
+</style>
+</head>
+<body>
+<nav><a href="{{ url_for('teacher_dashboard') }}#reports">Back to classroom</a>
+<button onclick="window.print()">Print or save PDF</button></nav>
+<h1>Progress report · {{ child.username }}</h1>
+{% if history %}
+<p>{{ summary.total_submissions }} completions · Average {{ summary.average_score }}% · Best {{ summary.best_score }}% · {{ summary.total_stars }} stars (best per activity)</p>
+<table>
+<thead><tr><th>Activity</th><th>First try</th><th>Score</th><th>Attempts</th><th>Correct / incorrect taps</th><th>Stars</th><th>Completed (UTC)</th></tr></thead>
+<tbody>
+{% for r in history %}
+<tr><td>{{ activities.get(r.activity_id, {}).get('title', r.activity_id) }}</td>
+<td>{{ r.correct_answers }}/{{ r.total_questions }}</td><td>{{ r.score }}%</td><td>{{ r.attempts }}</td>
+<td>{% if r.correct_count is not none %}{{ r.correct_count }} / {{ r.incorrect_count }}{% else %}—{% endif %}</td>
+<td>{{ stars(r.score) }}</td><td>{{ r.completed_at }}</td></tr>
+{% endfor %}
+</tbody></table>
+{% else %}<p>No attempts yet.</p>{% endif %}
+</body></html>

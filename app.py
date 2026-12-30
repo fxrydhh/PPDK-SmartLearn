@@ -1,9 +1,15 @@
 from collections import Counter
+from contextlib import closing
+
+from database.db import get_db_connection
+from dashboards.assignment_service import create_assignment_table, get_teacher_assignments
+from learning.activity_manager import create_content_table, catalogue
+from progress_tracker.routes import progress
+from progress_tracker.services import create_progress_table, get_progress_summary, overall_progress
 
 from dashboards.classroom import create_classroom_table, list_children, list_memberships
 from dashboards.routes import classroom, form_token, require_role
 from learning import (
-    create_progress_table,
     get_child_dashboard_data,
     learning_bp,
     list_activities,
@@ -39,6 +45,10 @@ create_accessibility_preferences_table()
 ensure_speech_rate_column()
 create_classroom_table()
 create_progress_table()
+with closing(get_db_connection()) as db, db:
+    create_assignment_table(db)
+    create_content_table(db)
+app.register_blueprint(progress)
 app.register_blueprint(classroom)
 app.register_blueprint(learning_bp)
 
@@ -133,6 +143,7 @@ def child_dashboard():
         "child_dashboard.html",
         activities=activities,
         summary=summary,
+        tracker=get_progress_summary(session["user_id"]),
         start_activity=start_activity,
     )
 
@@ -140,9 +151,16 @@ def child_dashboard():
 @app.route("/teacher-dashboard")
 @require_role("Teacher")
 def teacher_dashboard():
+    teacher = session["user_id"]
+    children = list_children(teacher)
+    students = {child["id"]: child["username"] for child in children}
+    with closing(get_db_connection()) as db:
+        assignments = get_teacher_assignments(db, teacher)
     return render_template(
         "teacher_dashboard.html",
-        children=list_children(session["user_id"]),
+        children=children, students=students, activities=catalogue(),
+        assignments=assignments,
+        summaries={key: get_progress_summary(key) for key in students},
         token=form_token(),
     )
 
@@ -153,7 +171,7 @@ def admin_dashboard():
     users = get_all_users()
     return render_template(
         "admin_dashboard.html",
-        users=users,
+        users=users, activities=list_activities(), overall=overall_progress(),
         counts=Counter(user["role"] for user in users),
         memberships=list_memberships(),
         token=form_token(),

@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/learning.css') }}">
 </head>
-<body class="activity-page accent-{{ activity.accent|default('purple') }}">
+<body data-child="{{ session.user_id }}" class="activity-page accent-{{ activity.accent|default('purple') }}">
     <div class="learning-shell activity-shell-wrap">
         <header class="activity-topbar">
             <a href="{{ url_for('child_dashboard') }}" class="nav-tile nav-secondary">
@@ -24,13 +24,13 @@
               id="activity-app"
               data-activity-id="{{ activity.id }}"
               data-activity-title="{{ activity.title }}"
-              data-activity-type="{{ activity.id }}"
+              data-activity-type="{{ activity.base }}" data-play="{{ play_id }}"
               data-dashboard-url="{{ url_for('child_dashboard') }}">
 
             <section class="activity-header-block">
                 <div class="activity-title-row">
                     <h1>
-                        <span aria-hidden="true">{% if activity.id == 'picture_matching' %}🧩{% elif activity.id == 'number_counting' %}🔢{% else %}📘{% endif %}</span>
+                        <span aria-hidden="true">{% if activity.base == 'picture_matching' %}🧩{% elif activity.base == 'number_counting' %}🔢{% else %}📘{% endif %}</span>
                         {{ activity.title }}
                     </h1>
                     <p id="round-counter" class="round-counter">Round 1 of {{ rounds|length }}</p>
