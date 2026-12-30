@@ -69,12 +69,33 @@
             <div class="progress-info">
                 <div>
                     <span>Activities Completed</span>
-                    <strong>0</strong>
+                    <strong>{{ progress_summary.completed_activities }}</strong>
                 </div>
 
                 <div>
+            <span>Average Score</span>
+            <strong>
+                {{ progress_summary.average_score }}%
+            </strong>
+        </div>
+
+         <div>
+            <span>Best Score</span>
+            <strong>
+                {{ progress_summary.best_score }}%
+            </strong>
+        </div>
+
+        <div>
+            <span>Total Attempts</span>
+            <strong>
+                {{ progress_summary.total_attempts }}
+            </strong>
+        </div>
+
+                <div>
                     <span>Stars Earned</span>
-                    <strong>0 ⭐</strong>
+                    <strong>{{ progress_summary.total_stars }} ⭐</strong>
                 </div>
             </div>
         </section>
