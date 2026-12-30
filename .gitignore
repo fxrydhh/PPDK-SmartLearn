@@ -16,3 +16,8 @@ database/*.db
 # Temporary files
 *.log
 .DS_Store
+
+# Local tooling / knowledge graph
+graphify-out/
+docs/maps/
+G7_ASSIGNMENT1_CSE341.md
