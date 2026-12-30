@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartLearn - {{ activity.title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/learning.css') }}">
+</head>
+<body class="activity-page accent-{{ activity.accent|default('purple') }}">
+    <div class="learning-shell activity-shell-wrap">
+        <header class="activity-topbar">
+            <a href="{{ url_for('child_dashboard') }}" class="nav-tile nav-secondary">
+                <span aria-hidden="true">⬅️</span> Back to Dashboard
+            </a>
+            <div class="topbar-right">
+                <button type="button" id="open-accessibility-btn" class="nav-tile nav-secondary">
+                    <span aria-hidden="true">♿</span> Accessibility Settings
+                </button>
+            </div>
+        </header>
+
+        <main class="activity-shell"
+              id="activity-app"
+              data-activity-id="{{ activity.id }}"
+              data-activity-title="{{ activity.title }}"
+              data-activity-type="{{ activity.id }}"
+              data-dashboard-url="{{ url_for('child_dashboard') }}">
+
+            <section class="activity-header-block">
+                <div class="activity-title-row">
+                    <h1>
+                        <span aria-hidden="true">{% if activity.id == 'picture_matching' %}🧩{% elif activity.id == 'number_counting' %}🔢{% else %}📘{% endif %}</span>
+                        {{ activity.title }}
+                    </h1>
+                    <p id="round-counter" class="round-counter">Round 1 of {{ rounds|length }}</p>
+                </div>
+                <p id="round-instruction" class="activity-instruction">{{ activity.instruction }}</p>
+                <ol id="round-steps" class="round-steps" aria-label="Activity progress">
+                    {% for round in rounds %}
+                    <li class="round-step{% if loop.first %} is-current{% endif %}"
+                        data-step="{{ loop.index }}"
+                        aria-label="Round {{ loop.index }}">{{ loop.index }}</li>
+                    {% endfor %}
+                </ol>
+            </section>
+
+            <section id="play-panel" class="activity-stage" aria-live="polite">
+                <h2 id="round-prompt" class="round-prompt">Loading round...</h2>
+
+                <div id="stimulus-stage" class="stimulus-stage" aria-label="Activity picture area"></div>
+
+                <div id="feedback-banner" class="feedback-banner" role="status" aria-live="polite">
+                    <span class="feedback-icon" id="feedback-icon" aria-hidden="true"></span>
+                    <span class="feedback-text" id="feedback-text">Tap the card that matches the answer.</span>
+                </div>
+
+                <div id="choices-grid" class="choices-grid" role="group" aria-label="Answer choices"></div>
+
+                <div class="activity-actions">
+                    <button type="button" id="next-round-btn" class="primary-tile-btn" hidden>
+                        Next Question
+                    </button>
+                </div>
+            </section>
+
+            <section id="completion-panel" class="completion-panel" aria-labelledby="completion-heading" hidden>
+                <div class="completion-stars" id="completion-stars" aria-hidden="true"></div>
+                <h2 id="completion-heading"><span aria-hidden="true">🎉</span> Well done, {{ username }}!</h2>
+                <p id="completion-message" class="completion-message">You finished {{ activity.title }}.</p>
+
+                <div class="completion-stats">
+                    <div class="reward-stat">
+                        <span class="reward-stat-label">Score</span>
+                        <strong id="final-score">0 / {{ rounds|length }}</strong>
+                    </div>
+                    <div class="reward-stat">
+                        <span class="reward-stat-label">Total Tries</span>
+                        <strong id="final-attempts">0</strong>
+                    </div>
+                    <div class="reward-stat reward-stat-star">
+                        <span class="reward-stat-label">Stars Earned</span>
+                        <strong id="final-stars">0 ⭐</strong>
+                    </div>
+                </div>
+
+                <p id="save-status" class="save-status" role="status" aria-live="polite">Saving your progress...</p>
+                <button type="button" id="retry-save-btn" class="nav-tile nav-secondary" hidden>
+                    Try Saving Again
+                </button>
+
+                <div class="completion-actions">
+                    <a href="{{ url_for('learning.play_activity', activity_id=activity.id) }}" class="primary-tile-btn">
+                        <span aria-hidden="true">🔄</span> Play Again
+                    </a>
+                    <a href="{{ url_for('child_dashboard') }}" class="nav-tile nav-secondary">
+                        <span aria-hidden="true">🏠</span> Back to Dashboard
+                    </a>
+                </div>
+            </section>
+        </main>
+
+        <footer class="dashboard-footer">
+            Made with 💗 for little learners!
+        </footer>
+    </div>
+
+    <script type="application/json" id="activity-rounds-data">{{ rounds | tojson }}</script>
+    <script src="{{ url_for('static', filename='accessibility.js') }}"></script>
+    <script src="{{ url_for('static', filename='learning.js') }}"></script>
+</body>
+</html>
