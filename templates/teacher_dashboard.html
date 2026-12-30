@@ -185,6 +185,7 @@
                             <span class="student-status">Linked</span>
                             <span class="teacher-view-button">View</span>
                         </summary>
+                                <a href="{{ url_for('access.settings', child=child.id) }}">Accessibility settings</a>
                         <form method="post" action="{{ url_for('classroom.edit_goal') }}">
                             <input type="hidden" name="token" value="{{ token }}">
                             <input type="hidden" name="child_id" value="{{ child.id }}">

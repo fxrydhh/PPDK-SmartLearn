@@ -9,6 +9,8 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static',filename='access/page.css') }}">
+    <script defer src="{{ url_for('static',filename='access/practice.js') }}"></script>
 </head>
 
 <body class="child-dashboard">
@@ -25,6 +27,16 @@
                 Log Out
             </a>
         </header>
+        <nav class="access-tools" aria-label="Accessibility">
+            <a href="{{ url_for('access.settings') }}" accesskey="a">Accessibility settings</a>
+            <button id="read-page" hidden>Read page</button>
+            <button id="stop-reading" hidden>Stop reading</button>
+            <output id="reading-progress"></output>
+        </nav>
+        <details id="practice-area" hidden>
+            <summary>Try counting · unscored practice</summary>
+            <div id="exercise" class="practice"></div>
+        </details>
 
         <section class="welcome-card">
             <div>

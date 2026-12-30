@@ -33,6 +33,8 @@ create_accessibility_preferences_table()
 ensure_speech_rate_column()
 create_classroom_table()
 app.register_blueprint(classroom)
+from access_settings import access
+app.register_blueprint(access)
 
 # Ensure existing child accounts have default preferences
 ensure_child_accessibility_preferences()

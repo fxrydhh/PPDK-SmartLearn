@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accessibility settings · SmartLearn</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='access/page.css') }}">
+</head>
+<body class="settings">
+<header><strong>✦ SmartLearn</strong><a href="{{ url_for('dashboard') }}">← Dashboard</a></header>
+<main>
+<div class="eyebrow">{{ name }} &nbsp; / &nbsp; <span id="stage">Step 1 of 2</span></div>
+<h1 tabindex="-1">Accessibility settings</h1>
+<div id="editor">
+<p>Start with a preset or choose your own settings. Preview changes before saving.</p>
+<div id="presets"></div>
+<div class="layout">
+<div>
+{% for title, group in groups.items() %}
+<details {% if loop.first %}open{% endif %}>
+<summary>{{ title }}</summary>
+{% for key, pair in group.items() %}
+<label>{{ pair[0] }}
+{% if key == 'volume' %}
+<span><input type="range" id="volume" min="0" max="100"><output for="volume"></output></span>
+{% elif pair[1]|length == 2 %}
+<input type="checkbox" id="{{ key }}">
+{% else %}
+<select id="{{ key }}">
+{% for v in pair[1] %}<option value="{{ v }}">{{ (v|string + '×') if key=='speech_rate' else (v if v in ['OpenDyslexic','Trebuchet MS'] else v|capitalize) }}</option>{% endfor %}
+</select>
+{% endif %}
+</label>
+{% endfor %}
+{% if loop.index == 4 %}<p>Keyboard and tap controls are always available. Practice timers allow 30 or 60 seconds.</p>{% endif %}
+{% if loop.index == 5 %}<p>Reduced sensory input stops music and effects, softens colours and limits movement.</p>{% endif %}
+</details>
+{% endfor %}
+{% if teacher %}<details><summary>Teacher controls</summary>
+<label>Practice answer choices<select id="choices">{% for n in [2,3,4] %}<option>{{n}}</option>{% endfor %}</select></label>
+</details>{% endif %}
+</div>
+<aside><h2>Live sample</h2><div id="sample" class="practice"></div>
+<p>Practice here without changing any scores.</p></aside>
+</div>
+</div>
+<section id="review" hidden>
+<p>Try a practice round. Your changes are still unsaved.</p>
+<div id="trial" class="practice"></div>
+<h2>Changes to review</h2><ul id="changes"></ul>
+</section>
+<footer>
+<div role="status" id="notice"></div>
+<div class="actions">
+<button id="reset">Reset to defaults</button>
+<button id="back" hidden>← Edit settings</button>
+<button id="cancel">Cancel</button>
+<button id="next" class="primary">Preview changes →</button>
+<button id="confirm" class="primary" hidden>Confirm and save</button>
+</div></footer>
+</main>
+<script id="config" type="application/json">{{ dict(info=info,groups=groups,token=token)|tojson }}</script>
+<script src="{{ url_for('static',filename='access/practice.js') }}"></script>
+<script src="{{ url_for('static',filename='access/editor.js') }}"></script>
+</body></html>
