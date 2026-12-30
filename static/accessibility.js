@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", () => {
     const API_URL = "/api/accessibility-preferences";
 
@@ -17,20 +16,12 @@ document.addEventListener("DOMContentLoaded", () => {
     let isPaused = false;
     let isReading = false;
 
-    // -----------------------------------------
-    // 1. CREATE ACCESSIBILITY TOOLBAR
-    // -----------------------------------------
-
     const toolbar = document.createElement("div");
     toolbar.id = "accessibility-toolbar";
 
     toolbar.innerHTML = `
-        <button
-            type="button"
-            id="accessibility-toggle"
-            aria-expanded="false"
-            aria-controls="accessibility-panel"
-        >
+        <button type="button" id="accessibility-toggle"
+            aria-expanded="false" aria-controls="accessibility-panel">
             ♿ Accessibility
         </button>
 
@@ -60,10 +51,22 @@ document.addEventListener("DOMContentLoaded", () => {
                 <option value="high-contrast">High Contrast</option>
             </select>
 
+            <label for="colour-vision-filter">Colour Vision Filter</label>
+            <select id="colour-vision-filter">
+                <option value="none">Normal Colour (Reset)</option>
+                <option value="deuteranomaly">Deuteranomaly</option>
+                <option value="deuteranopia">Deuteranopia</option>
+                <option value="protanomaly">Protanomaly</option>
+                <option value="protanopia">Protanopia</option>
+                <option value="tritanopia">Tritanopia</option>
+            </select>
+
+            <p id="colour-filter-help">
+                Colour filters are visual aids. Keep text labels and icons enabled.
+            </p>
+
             <div class="accessibility-option">
-                <label for="speech-enabled">
-                    Speech Reading
-                </label>
+                <label for="speech-enabled">Speech Reading</label>
                 <input type="checkbox" id="speech-enabled">
             </div>
 
@@ -72,45 +75,31 @@ document.addEventListener("DOMContentLoaded", () => {
                 <span id="speech-rate-value">1.0×</span>
             </div>
 
-            <input
-                type="range"
-                id="speech-rate"
-                min="0.5"
-                max="2.0"
-                step="0.1"
-                value="1.0"
-                aria-label="Adjust speech reading pace"
-            >
+            <input type="range" id="speech-rate"
+                min="0.5" max="2.0" step="0.1" value="1.0"
+                aria-label="Adjust speech reading pace">
 
             <p id="reading-progress" aria-live="polite">
                 Ready to read.
             </p>
 
-            <p>
-                Use ↑ and ↓ arrow keys to navigate reading.
-                Press Space to pause or resume.
-                Press Escape to stop.
+            <p id="keyboard-shortcut-help">
+                Alt + A: Open settings. Alt + R: Start reading.
+                Alt + Plus/Minus: Change text size.
+                Arrow keys: Navigate. Space: Pause/resume.
+                Escape: Stop reading.
             </p>
 
-            <button type="button" id="read-page">
-                🔊 Read Page
-            </button>
-
-            <button type="button" id="stop-reading">
-                ⏹ Stop Reading
-            </button>
+            <button type="button" id="read-page">🔊 Read Page</button>
+            <button type="button" id="stop-reading">⏹ Stop Reading</button>
 
             <div class="accessibility-option">
-                <label for="word-highlighting">
-                    Word Highlighting
-                </label>
+                <label for="word-highlighting">Word Highlighting</label>
                 <input type="checkbox" id="word-highlighting">
             </div>
 
             <div class="accessibility-option">
-                <label for="simplified-layout">
-                    Simplified Layout
-                </label>
+                <label for="simplified-layout">Simplified Layout</label>
                 <input type="checkbox" id="simplified-layout">
             </div>
 
@@ -118,21 +107,73 @@ document.addEventListener("DOMContentLoaded", () => {
                 Reset Settings
             </button>
 
-            <p id="accessibility-status"
-               role="status"
-               aria-live="polite"></p>
+            <p id="accessibility-status" role="status"
+                aria-live="polite"></p>
         </section>
     `;
 
     document.body.appendChild(toolbar);
 
+    // Colour-vision simulation filters
+    const colourFilters = document.createElementNS(
+        "http://www.w3.org/2000/svg", "svg"
+    );
+
+    colourFilters.setAttribute("aria-hidden", "true");
+    colourFilters.setAttribute("width", "0");
+    colourFilters.setAttribute("height", "0");
+    colourFilters.style.position = "absolute";
+
+    colourFilters.innerHTML = `
+        <defs>
+            <filter id="filter-deuteranopia">
+                <feColorMatrix type="matrix" values="
+                    0.367 0.861 -0.228 0 0
+                    0.280 0.673 0.047 0 0
+                    -0.012 0.043 0.969 0 0
+                    0 0 0 1 0"/>
+            </filter>
+
+            <filter id="filter-deuteranomaly">
+                <feColorMatrix type="matrix" values="
+                    0.684 0.430 -0.114 0 0
+                    0.140 0.837 0.024 0 0
+                    -0.006 0.022 0.984 0 0
+                    0 0 0 1 0"/>
+            </filter>
+
+            <filter id="filter-protanopia">
+                <feColorMatrix type="matrix" values="
+                    0.152 1.053 -0.205 0 0
+                    0.115 0.786 0.099 0 0
+                    -0.004 -0.048 1.052 0 0
+                    0 0 0 1 0"/>
+            </filter>
+
+            <filter id="filter-protanomaly">
+                <feColorMatrix type="matrix" values="
+                    0.576 0.527 -0.103 0 0
+                    0.058 0.893 0.050 0 0
+                    -0.002 -0.024 1.026 0 0
+                    0 0 0 1 0"/>
+            </filter>
+
+            <filter id="filter-tritanopia">
+                <feColorMatrix type="matrix" values="
+                    1.256 -0.077 -0.179 0 0
+                    -0.078 0.931 0.148 0 0
+                    0.005 0.691 0.304 0 0
+                    0 0 0 1 0"/>
+            </filter>
+        </defs>
+    `;
+
+    document.body.appendChild(colourFilters);
+
     const panel = document.getElementById("accessibility-panel");
     const status = document.getElementById("accessibility-status");
 
-    // -----------------------------------------
-    // 2. ACCESSIBILITY TOOLBAR STYLING
-    // -----------------------------------------
-
+    // Toolbar styling
     const style = document.createElement("style");
 
     style.textContent = `
@@ -148,7 +189,7 @@ document.addEventListener("DOMContentLoaded", () => {
             padding: 12px 18px;
             border: 2px solid #333;
             border-radius: 10px;
-            background: #ffffff;
+            background: #fff;
             color: #222;
             cursor: pointer;
             font-size: 15px;
@@ -218,26 +259,9 @@ document.addEventListener("DOMContentLoaded", () => {
             height: 20px;
         }
 
-        body.access-small {
-            font-size: 14px !important;
-        }
-
-        body.access-medium {
-            font-size: 18px !important;
-        }
-
-        body.access-large {
-            font-size: 22px !important;
-        }
-
-        body.access-medium p,
-        body.access-medium li,
-        body.access-medium label,
-        body.access-large p,
-        body.access-large li,
-        body.access-large label {
-            font-size: inherit;
-        }
+        body.access-small { font-size: 14px !important; }
+        body.access-medium { font-size: 18px !important; }
+        body.access-large { font-size: 22px !important; }
 
         body.access-font-arial {
             font-family: Arial, sans-serif !important;
@@ -252,25 +276,25 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         body.access-theme-light {
-            background: #ffffff !important;
-            color: #222222 !important;
+            background: #fff !important;
+            color: #222 !important;
         }
 
         body.access-theme-dark {
-            background: #222222 !important;
-            color: #ffffff !important;
+            background: #222 !important;
+            color: #fff !important;
         }
 
         body.access-theme-dark .activity-card,
         body.access-theme-dark .progress-card,
         body.access-theme-dark .welcome-card {
             background: #383838 !important;
-            color: #ffffff !important;
+            color: #fff !important;
         }
 
         body.access-theme-high-contrast {
-            background: #000000 !important;
-            color: #ffff00 !important;
+            background: #000 !important;
+            color: #ff0 !important;
         }
 
         body.access-theme-high-contrast p,
@@ -278,14 +302,14 @@ document.addEventListener("DOMContentLoaded", () => {
         body.access-theme-high-contrast h2,
         body.access-theme-high-contrast h3,
         body.access-theme-high-contrast span {
-            color: #ffff00 !important;
+            color: #ff0 !important;
         }
 
         body.access-theme-high-contrast .activity-card,
         body.access-theme-high-contrast .progress-card,
         body.access-theme-high-contrast .welcome-card {
-            background: #000000 !important;
-            border: 2px solid #ffff00 !important;
+            background: #000 !important;
+            border: 2px solid #ff0 !important;
         }
 
         .access-simplified .welcome-mascot,
@@ -301,7 +325,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         ::highlight(spoken-word) {
-            background-color: #fff3a0;
+            background: #fff3a0;
             color: #222;
         }
 
@@ -319,19 +343,52 @@ document.addEventListener("DOMContentLoaded", () => {
             outline: 3px solid #ff9800;
             outline-offset: 3px;
         }
+
+        body.access-colour-deuteranopia {
+            filter: url("#filter-deuteranopia");
+        }
+
+        body.access-colour-deuteranomaly {
+            filter: url("#filter-deuteranomaly");
+        }
+
+        body.access-colour-protanopia {
+            filter: url("#filter-protanopia");
+        }
+
+        body.access-colour-protanomaly {
+            filter: url("#filter-protanomaly");
+        }
+
+        body.access-colour-tritanopia {
+            filter: url("#filter-tritanopia");
+        }
+
+        #keyboard-shortcut-help,
+        #colour-filter-help {
+            font-size: 12px;
+            line-height: 1.5;
+        }
     `;
 
     document.head.appendChild(style);
 
-    // -----------------------------------------
+        // -----------------------------------------
     // 3. APPLY PREFERENCES
     // -----------------------------------------
 
     function applyPreferences() {
+        const body = document.body;
+
+        // Keep speech rate within the supported range.
+        const rate = Number(preferences.speech_rate);
+        preferences.speech_rate = Number.isFinite(rate)
+            ? Math.min(2.0, Math.max(0.5, rate))
+            : 1.0;
 
         speechRateInput.value = preferences.speech_rate;
-        speechRateValue.textContent = preferences.speech_rate.toFixed(1) + "×";
-        const body = document.body;
+        speechRateValue.textContent =
+            preferences.speech_rate.toFixed(1) + "×";
 
         body.classList.remove(
             "access-small",
@@ -349,19 +406,58 @@ document.addEventListener("DOMContentLoaded", () => {
         body.classList.add(`access-${preferences.font_size}`);
 
         if (preferences.font_style !== "default") {
-            body.classList.add(
-                `access-font-${preferences.font_style}`
-            );
+            body.classList.add(`access-font-${preferences.font_style}`);
         }
 
         if (preferences.theme !== "default") {
-            body.classList.add(
-                `access-theme-${preferences.theme}`
-            );
+            body.classList.add(`access-theme-${preferences.theme}`);
         }
 
         if (preferences.simplified_layout) {
             body.classList.add("access-simplified");
+        }
+
+        // Apply colour-vision filter saved in this browser.
+        const allowedFilters = [
+            "none",
+            "deuteranomaly",
+            "deuteranopia",
+            "protanomaly",
+            "protanopia",
+            "tritanopia"
+        ];
+
+        let colourFilter = "none";
+
+        try {
+            const savedFilter = localStorage.getItem(
+                "smartlearn_colour_filter"
+            );
+
+            if (allowedFilters.includes(savedFilter)) {
+                colourFilter = savedFilter;
+            }
+        } catch (error) {
+            console.warn("Could not load colour filter:", error);
+        }
+
+        body.classList.remove(
+            "access-colour-deuteranomaly",
+            "access-colour-deuteranopia",
+            "access-colour-protanomaly",
+            "access-colour-protanopia",
+            "access-colour-tritanopia"
+        );
+
+        if (colourFilter !== "none") {
+            body.classList.add(`access-colour-${colourFilter}`);
+        }
+
+        const colourFilterInput =
+            document.getElementById("colour-vision-filter");
+
+        if (colourFilterInput) {
+            colourFilterInput.value = colourFilter;
         }
 
         stopReading();
@@ -383,7 +479,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         document.getElementById("simplified-layout").checked =
             Boolean(preferences.simplified_layout);
-
     }
 
     // -----------------------------------------
@@ -391,7 +486,6 @@ document.addEventListener("DOMContentLoaded", () => {
     // -----------------------------------------
 
     async function loadPreferences() {
-
         try {
             const response = await fetch(API_URL);
 
@@ -407,7 +501,6 @@ document.addEventListener("DOMContentLoaded", () => {
             };
 
             applyPreferences();
-
             status.textContent = "Settings loaded successfully.";
 
         } catch (error) {
@@ -421,17 +514,19 @@ document.addEventListener("DOMContentLoaded", () => {
     // 5. SAVE PREFERENCES TO DATABASE
     // -----------------------------------------
 
-    // Serialize snapshots so an earlier request cannot overwrite a later edit.
+    // Serialize snapshots so an earlier request cannot
+    // overwrite a later edit.
     let pendingSave = Promise.resolve();
 
     function savePreferences() {
         const body = JSON.stringify(preferences);
+
         pendingSave = pendingSave.then(() => postPreferences(body));
+
         return pendingSave;
     }
 
     async function postPreferences(body) {
-
         try {
             status.textContent = "Saving settings...";
 
@@ -455,6 +550,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         } catch (error) {
             console.error("Accessibility saving error:", error);
+
             status.textContent =
                 "Settings could not be saved. Please try again.";
         }
@@ -465,11 +561,9 @@ document.addEventListener("DOMContentLoaded", () => {
     // -----------------------------------------
 
     function updatePreference(key, value) {
-
         preferences[key] = value;
 
         applyPreferences();
-
         savePreferences();
     }
 
@@ -512,35 +606,87 @@ document.addEventListener("DOMContentLoaded", () => {
         )
     );
 
-    
+    // -----------------------------------------
+    // 7. COLOUR-VISION FILTER
+    // -----------------------------------------
+
+    const colourFilterInput =
+        document.getElementById("colour-vision-filter");
+
+    if (colourFilterInput) {
+        colourFilterInput.addEventListener("change", event => {
+            const allowedFilters = [
+                "none",
+                "deuteranomaly",
+                "deuteranopia",
+                "protanomaly",
+                "protanopia",
+                "tritanopia"
+            ];
+
+            const selectedFilter = allowedFilters.includes(
+                event.target.value
+            ) ? event.target.value : "none";
+
+            try {
+                localStorage.setItem(
+                    "smartlearn_colour_filter",
+                    selectedFilter
+                );
+            } catch (error) {
+                console.warn("Could not save colour filter:", error);
+            }
+
+            applyPreferences();
+        });
+    }
+
     // ==========================================
-    // SPEECH READER: ADJUSTABLE PACE + NAVIGATION
+    // 8. SPEECH READER: ADJUSTABLE PACE + NAVIGATION
     // ==========================================
 
     let readingElements = [];
     let currentReadingIndex = -1;
 
-    const speechRateInput = document.getElementById("speech-rate");
-    const speechRateValue = document.getElementById("speech-rate-value");
-    const readingProgress = document.getElementById("reading-progress");
+    const speechRateInput =
+        document.getElementById("speech-rate");
 
+    const speechRateValue =
+        document.getElementById("speech-rate-value");
+
+    const readingProgress =
+        document.getElementById("reading-progress");
 
     // ------------------------------------------
     // ADJUST READING PACE
     // ------------------------------------------
 
     speechRateInput.addEventListener("input", event => {
+        const rate = Number(event.target.value);
 
-        preferences.speech_rate = event.target.valueAsNumber;
-        speechRateValue.textContent = preferences.speech_rate.toFixed(1) + "×";
-        if (currentUtterance) currentUtterance.rate = preferences.speech_rate;
+        preferences.speech_rate = Number.isFinite(rate)
+            ? Math.min(2.0, Math.max(0.5, rate))
+            : 1.0;
+
+        speechRateValue.textContent =
+            preferences.speech_rate.toFixed(1) + "×";
+
+        if (currentUtterance) {
+            currentUtterance.rate = preferences.speech_rate;
+        }
     });
+
     speechRateInput.addEventListener("change", savePreferences);
+
+    // ------------------------------------------
+    // STOP READING
+    // ------------------------------------------
 
     function stopReading() {
         isReading = false;
         isPaused = false;
         currentUtterance = null;
+
         window.speechSynthesis?.cancel();
         window.CSS?.highlights?.delete("spoken-word");
 
@@ -552,17 +698,16 @@ document.addEventListener("DOMContentLoaded", () => {
         readingProgress.textContent = "Reading stopped.";
     }
 
-
     // ------------------------------------------
     // READ CURRENT LINE
     // ------------------------------------------
 
     function readCurrentLine() {
-
         if (!isReading) return;
 
         currentUtterance = null;
         window.speechSynthesis.cancel();
+
         window.CSS?.highlights?.delete("spoken-word");
 
         if (
@@ -575,7 +720,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const element = readingElements[currentReadingIndex];
-
         const raw = element.textContent;
         const text = raw.trim();
 
@@ -602,69 +746,94 @@ document.addEventListener("DOMContentLoaded", () => {
             `Reading ${currentReadingIndex + 1} of ${readingElements.length}`;
 
         currentUtterance = new SpeechSynthesisUtterance(text);
-
         currentUtterance.lang = "en-US";
         currentUtterance.rate = preferences.speech_rate;
+
         const utterance = currentUtterance;
 
-        // Keep line highlighting as fallback for voices without word events.
-        if (preferences.word_highlighting && window.CSS?.highlights && window.Highlight) {
+        // Word highlighting, where supported by the browser.
+        if (
+            preferences.word_highlighting &&
+            window.CSS?.highlights &&
+            window.Highlight
+        ) {
             utterance.onboundary = event => {
-                if (utterance !== currentUtterance || event.name !== "word") return;
+                if (
+                    utterance !== currentUtterance ||
+                    event.name !== "word"
+                ) {
+                    return;
+                }
+
                 const offset = raw.indexOf(text) + event.charIndex;
-                const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+                const walker = document.createTreeWalker(
+                    element,
+                    NodeFilter.SHOW_TEXT
+                );
+
                 let start = offset;
+
                 while (walker.nextNode()) {
                     const node = walker.currentNode;
+
                     if (start >= node.length) {
                         start -= node.length;
                         continue;
                     }
-                    const length = event.charLength || node.data.slice(start).search(/\s|$/);
+
+                    const remainingText = node.data.slice(start);
+                    const whitespaceIndex = remainingText.search(/\s/);
+
+                    const length = event.charLength ||
+                        (whitespaceIndex === -1
+                            ? remainingText.length
+                            : whitespaceIndex);
+
                     if (!length) return;
+
                     const range = new Range();
                     range.setStart(node, start);
-                    range.setEnd(node, Math.min(node.length, start + length));
-                    element.classList.remove("access-reading-highlight");
-                    CSS.highlights.set("spoken-word", new Highlight(range));
-                    return;
+                    range.setEnd(
+                        node,
+                        Math.min(node.length, start + length)
+                    );
+
+                    element.classList.remove(
+                        "access-reading-highlight"
+                    );
+
+                    CSS.highlights.set(
+                        "spoken-word",
+                        new Highlight(range)
+                    );
+
+                    break;
                 }
             };
         }
 
-        currentUtterance.onend = () => {
+        utterance.onend = () => {
+            if (utterance !== currentUtterance || !isReading) return;
 
-            if (utterance !== currentUtterance || !isReading || isPaused) return;
-            window.CSS?.highlights?.delete("spoken-word");
-            element.classList.remove("access-reading-highlight");
-
-            // Do not automatically advance.
-            // Wait for the child's ArrowDown command.
+            currentUtterance = null;
             readingProgress.textContent =
-                `Line ${currentReadingIndex + 1} completed. Press ↓ for next line.`;
-
+                `Finished line ${currentReadingIndex + 1}. Press Arrow Down for next line.`;
         };
 
-        currentUtterance.onerror = event => {
-            if (utterance !== currentUtterance) return;
-
+        utterance.onerror = event => {
             if (event.error !== "canceled" && event.error !== "interrupted") {
-                readingProgress.textContent = "Speech reading error.";
+                console.error("Speech reader error:", event.error);
             }
-
         };
 
-        window.speechSynthesis.speak(currentUtterance);
-
+        window.speechSynthesis.speak(utterance);
     }
-
 
     // ------------------------------------------
     // START READING
     // ------------------------------------------
 
     function readPage() {
-
         if (!("speechSynthesis" in window)) {
             status.textContent =
                 "Speech reading is not supported by this browser.";
@@ -684,14 +853,12 @@ document.addEventListener("DOMContentLoaded", () => {
         readingElements = Array.from(
             content.querySelectorAll("h1, h2, h3, p, li, button")
         ).filter(element => {
-
             return (
                 !toolbar.contains(element) &&
                 element.innerText.trim().length > 0 &&
                 !element.closest("[hidden]") &&
                 element.getAttribute("aria-hidden") !== "true"
             );
-
         });
 
         if (readingElements.length === 0) {
@@ -704,140 +871,169 @@ document.addEventListener("DOMContentLoaded", () => {
         isPaused = false;
 
         readCurrentLine();
-
     }
-
 
     // ------------------------------------------
     // NEXT LINE
     // ------------------------------------------
 
     function moveToNextLine() {
-
         if (!isReading) return;
 
         if (currentReadingIndex < readingElements.length - 1) {
-
             currentReadingIndex++;
-
             isPaused = false;
-
             readCurrentLine();
-
         } else {
-
             stopReading();
-
             readingProgress.textContent = "You have reached the end.";
-
         }
-
     }
-
 
     // ------------------------------------------
     // PREVIOUS LINE
     // ------------------------------------------
 
     function moveToPreviousLine() {
-
         if (!isReading) return;
 
         if (currentReadingIndex > 0) {
-
             currentReadingIndex--;
-
             isPaused = false;
-
             readCurrentLine();
-
         } else {
-
             readingProgress.textContent = "You are at the first line.";
-
         }
-
     }
-
 
     // ------------------------------------------
     // PAUSE / RESUME
     // ------------------------------------------
 
     function toggleSpeechPause() {
-
         if (!isReading) return;
 
         if (isPaused) {
-
             isPaused = false;
-
             window.speechSynthesis.resume();
-
             readingProgress.textContent = "Reading resumed.";
-
         } else {
-
             isPaused = true;
-
             window.speechSynthesis.pause();
-
             readingProgress.textContent = "Reading paused.";
-
         }
-
     }
 
-
     // ------------------------------------------
-    // KEYBOARD NAVIGATION
+    // KEYBOARD NAVIGATION + SHORTCUTS
     // ------------------------------------------
 
     document.addEventListener("keydown", event => {
+        const target = event.target;
 
-        if (!isReading) return;
-
-        // Do not interfere with form inputs.
+        // Do not interfere with typing or selecting form controls.
         if (
-            event.target.matches(
+            target.matches(
                 "input, textarea, select, [contenteditable='true']"
             )
         ) {
             return;
         }
 
+        // Alt + A: Open or close accessibility panel.
+        if (event.altKey && event.key.toLowerCase() === "a") {
+            event.preventDefault();
+
+            const isHidden = panel.hidden;
+            panel.hidden = !isHidden;
+
+            document.getElementById(
+                "accessibility-toggle"
+            ).setAttribute("aria-expanded", String(isHidden));
+
+            return;
+        }
+
+        // Alt + R: Start speech reading.
+        if (event.altKey && event.key.toLowerCase() === "r") {
+            event.preventDefault();
+
+            if (panel.hidden) {
+                panel.hidden = false;
+
+                document.getElementById(
+                    "accessibility-toggle"
+                ).setAttribute("aria-expanded", "true");
+            }
+
+            readPage();
+            return;
+        }
+
+        // Alt + Plus / Equal: Increase font size.
+        if (
+            event.altKey &&
+            (event.key === "+" || event.key === "=")
+        ) {
+            event.preventDefault();
+
+            const sizes = ["small", "medium", "large"];
+            const currentIndex = sizes.indexOf(preferences.font_size);
+
+            if (currentIndex < sizes.length - 1) {
+                updatePreference(
+                    "font_size",
+                    sizes[currentIndex + 1]
+                );
+            }
+
+            return;
+        }
+
+        // Alt + Minus: Decrease font size.
+        if (event.altKey && event.key === "-") {
+            event.preventDefault();
+
+            const sizes = ["small", "medium", "large"];
+            const currentIndex = sizes.indexOf(preferences.font_size);
+
+            if (currentIndex > 0) {
+                updatePreference(
+                    "font_size",
+                    sizes[currentIndex - 1]
+                );
+            }
+
+            return;
+        }
+
+        // The following shortcuts only work while reading.
+        if (!isReading) return;
+
         switch (event.key) {
-
             case "ArrowDown":
-
                 event.preventDefault();
                 moveToNextLine();
                 break;
 
             case "ArrowUp":
-
                 event.preventDefault();
                 moveToPreviousLine();
                 break;
 
             case " ":
-
-                if (event.target.tagName === "BUTTON") return;
+                if (target.tagName === "BUTTON") return;
 
                 event.preventDefault();
                 toggleSpeechPause();
                 break;
 
             case "Escape":
-
                 event.preventDefault();
                 stopReading();
                 break;
-
         }
-
     });
-
 
     // ------------------------------------------
     // SPEECH BUTTON EVENTS
@@ -849,14 +1045,12 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("stop-reading")
         .addEventListener("click", stopReading);
 
-
     // -----------------------------------------
-    // 8. OPEN AND CLOSE TOOLBAR
+    // 9. OPEN AND CLOSE TOOLBAR
     // -----------------------------------------
 
     document.getElementById("accessibility-toggle")
         .addEventListener("click", event => {
-
             const isHidden = panel.hidden;
 
             panel.hidden = !isHidden;
@@ -868,15 +1062,21 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
     // -----------------------------------------
-    // 9. RESET SETTINGS
+    // 10. RESET SETTINGS
     // -----------------------------------------
 
     document.getElementById("reset-accessibility")
         .addEventListener("click", async () => {
-
             stopReading();
 
             preferences = { ...defaults };
+
+            // Reset colour filter as well.
+            try {
+                localStorage.removeItem("smartlearn_colour_filter");
+            } catch (error) {
+                console.warn("Could not reset colour filter:", error);
+            }
 
             applyPreferences();
 
@@ -884,14 +1084,22 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
     // -----------------------------------------
-    // 10. INITIALIZE
+    // 11. INITIALIZE
     // -----------------------------------------
 
-    // Avoid overwriting edits with a slow initial response.
+    // Disable controls while loading saved preferences.
     const controls = panel.querySelectorAll("input, select, button");
-    controls.forEach(control => control.disabled = true);
-    loadPreferences().finally(() => {
-        controls.forEach(control => control.disabled = false);
+
+    controls.forEach(control => {
+        control.disabled = true;
     });
+
+    loadPreferences().finally(() => {
+        controls.forEach(control => {
+            control.disabled = false;
+        });
+    });
+
+    
 
 });
