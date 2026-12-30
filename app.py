@@ -2,6 +2,12 @@ from collections import Counter
 
 from dashboards.classroom import create_classroom_table, list_children, list_memberships
 from dashboards.routes import classroom, form_token, require_role
+from learning import (
+    create_progress_table,
+    get_child_dashboard_data,
+    learning_bp,
+    list_activities,
+)
 
 from flask import (
     Flask, render_template, request,
@@ -32,7 +38,9 @@ create_users_table()
 create_accessibility_preferences_table()
 ensure_speech_rate_column()
 create_classroom_table()
+create_progress_table()
 app.register_blueprint(classroom)
+app.register_blueprint(learning_bp)
 
 # Ensure existing child accounts have default preferences
 ensure_child_accessibility_preferences()
@@ -112,7 +120,21 @@ def child_dashboard():
     if session.get("role") != "Child":
         return "Access denied! Child account required.", 403
 
-    return render_template("child_dashboard.html")
+    activities = list_activities()
+    summary = get_child_dashboard_data(session["user_id"])
+    assigned_set = set(summary["assigned_activity_ids"])
+    stats = summary["activity_stats"]
+    start_activity = (
+        next((item for item in activities if item["id"] in assigned_set), None)
+        or next((item for item in activities if item["id"] not in stats), None)
+        or (activities[0] if activities else None)
+    )
+    return render_template(
+        "child_dashboard.html",
+        activities=activities,
+        summary=summary,
+        start_activity=start_activity,
+    )
 
 
 @app.route("/teacher-dashboard")
