@@ -21,7 +21,7 @@
 #presets span{display:grid;place-items:center;background:#eae4ff;border-radius:10px;width:36px;min-width:36px;height:36px}
 #presets button:nth-child(3n+2) span{background:#ffedc6}
 #presets button:nth-child(3n) span{background:#c9f2ea}
-.settings .layout{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:start}
+.settings .layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
 .settings :is(details,aside,#review){background:white;border:1px solid #dbd9eb;border-radius:18px;padding:18px;margin-bottom:12px;min-width:0}
 .settings summary{font-size:19px;font-weight:bold;cursor:pointer;padding:5px}
 .settings label{border-top:1px solid #eeeaf8;margin-top:12px;padding-top:12px}
@@ -47,13 +47,16 @@
 body.custom :is(p,.play-activity-btn,.logout-button){font-size:inherit!important}
 body.custom.themed :is(.activity-stage,.completion-panel,.activity-card,.welcome-card,.progress-card,.dashboard-header,.dashboard-footer,.dashboard-container){
  background:var(--paper)!important;color:var(--ink)!important;border-color:currentColor}
-body.custom.themed :is(p,h1,h2,h3,span,strong){color:inherit!important}
+body.custom.themed :is(p,h1,h2,h3,span,strong,.counting-equals){color:inherit!important}
 .custom.simple :is(.activity-icon,.welcome-mascot,.ornament),.custom.focus :is(.welcome-card,.dashboard-footer,.ornament,.activity-icon){display:none!important}
 .practice{padding:20px;border:2px solid currentColor;border-radius:18px;text-align:center;margin:12px auto;overflow-wrap:anywhere}
 .practice .row{justify-content:center;gap:var(--gap);margin:12px 0}
-.custom :is(button,a),.practice button{min-height:var(--hit)!important;min-width:var(--hit);font-size:inherit;display:inline-flex;align-items:center;justify-content:center}
+.custom :is(button,a){min-height:var(--hit);min-width:min(100%,var(--hit));max-width:100%;overflow-wrap:anywhere}
+.custom :is(.nav-tile,.dashboard-nav-btn,.primary-tile-btn,.start-learning-btn,.play-activity-btn,.logout-button,.access-tools button,.practice button),
+.practice.custom button{min-height:var(--hit)!important}
+.custom .logout-button{display:inline-flex;align-items:center;justify-content:center}
 .custom :is(.access-tools,.dashboard-header){gap:var(--gap);flex-wrap:wrap}
-.custom.themed :is(button,a):not([hidden]),.practice :is(button,a):not([hidden]){background:var(--ink)!important;color:var(--paper)!important;border:2px solid currentColor;border-radius:12px;padding:10px}
+.custom.themed :is(button,a):not([hidden]),.practice :is(button,a):not([hidden]){background:var(--ink)!important;color:var(--paper)!important;border-color:currentColor}
 .practice .result{display:block;font-weight:bold;padding:8px;border-radius:10px}
 .practice .result[data-ok]{color:white;background:var(--bad)}
 .practice .result[data-ok=true]{background:var(--good)}
@@ -83,3 +86,92 @@ body.custom.themed :is(p,h1,h2,h3,span,strong){color:inherit!important}
 .settings .practice .question{font-size:inherit}
 .custom .access-reading-highlight{background:#ffe378!important;color:#211800!important}
 ::highlight(spoken-word){background:#ffe378;color:#211800}
+
+/* Bound the preview and let controls wrap independently of the learner's text size. */
+.settings :is(.layout > *,label,aside,details,.practice), .custom :is(.dashboard-header > *, .activity-title-row > *, .topbar-right, .dashboard-actions, .rewards-recent-row > *) {
+    min-width:0; max-width:100%; overflow-wrap:anywhere;
+}
+.custom :is(.activity-title-row,.round-steps,.stimulus-stage,.activity-actions,.rewards-recent-row) {flex-wrap:wrap}
+.settings aside {max-height:calc(100dvh - 150px);overflow:auto}
+@media(max-width:780px),(max-height:540px){
+    .settings aside,.settings footer{position:static;max-height:none;overflow:visible}
+    .settings .layout > *{width:100%}
+}
+@media(max-width:420px){
+    .settings #presets {grid-template-columns:1fr}
+    .settings :is(details,aside,#review){padding:12px}
+    .settings label span{max-width:100%}
+}
+body.activity-page.custom {padding-top:18px;overflow-wrap:anywhere}
+.custom .access-tools:has(>button):not(:has(button:not([hidden]),output:not(:empty))){display:none}
+.custom.wide-gap :is(.choices-grid,.dashboard-actions,.activity-actions,.activity-topbar,.access-tools,.activity-grid){gap:var(--gap)}
+.custom.large-text .dashboard-container{font-size:1em}
+.custom .activity-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+.custom .choice-card {min-width:0;max-width:100%}
+.custom :is(.choice-card,.feedback-banner,.round-prompt,.activity-instruction){letter-spacing:inherit;line-height:inherit}
+.custom .choice-status,.custom .feedback-text{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.custom .drop{border:2px dashed currentColor;border-radius:14px;padding:12px;margin-block:10px;text-align:center}
+.custom .audio-note:not(:empty){padding:10px;text-align:center}
+.custom .audio-note:empty{display:none}
+.custom :is(.progress-info,.activity-title-row,.feedback-banner){flex-wrap:wrap}
+.custom .progress-info > *{max-width:100%;min-width:0;overflow-wrap:anywhere}
+@media(max-width:850px){
+    .custom.large-text .activity-grid{grid-template-columns:1fr}
+}
+@media(max-width:650px){
+    .custom .activity-grid{grid-template-columns:1fr}
+    .custom .welcome-mascot {display:none}
+    .custom .dashboard-header > *, .custom .topbar-right{width:100%}
+    .custom .dashboard-actions > *{flex:1 1 auto}
+    .custom .activity-stage{padding:14px 10px}
+    .custom .choice-card{padding-inline:4px}
+    .custom .choice-card .emoji-art{font-size:clamp(32px,12vw,56px)}
+}
+body.custom.themed :is(.activity-title-row,.activity-instruction,.round-prompt,.feedback-banner,.stimulus-stage,.round-step,.round-counter,.reward-stat,.progress-info div,.rewards-badge-item,.rewards-recent-row,.activity-status-tag,.sync-banner,.counting-slot,.target-frame,.counting-item){
+    background:var(--paper)!important;color:var(--ink)!important;border-color:var(--ink)
+}
+body.custom.themed .round-step.is-current {background:var(--ink)!important;color:var(--paper)!important}
+.custom .palette-key {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0}
+.palette-key span{padding:4px 10px;border-radius:10px;font-size:.85em}
+.custom:not([data-palette="default"]):not(.contrast) :is(.start-learning-btn,.play-activity-btn,.primary-tile-btn,.round-step.is-current,.activity-status-tag.is-done,.practice button,.logout-button),
+.practice.custom:not([data-palette="default"]):not(.contrast) button{
+    background:var(--good)!important;color:white!important
+}
+.custom:not([data-palette="default"]) .matching-card{border-top-color:var(--good)!important}
+.custom:not([data-palette="default"]) .counting-card{border-top-color:var(--bad)!important}
+.custom .palette-key span:first-child,body.custom.activity-page :is(.choice-card,.feedback-banner).is-correct,
+.custom.practice .result[data-ok=true] {background:var(--good)!important;color:white!important}
+.custom .palette-key span:last-child,body.custom.activity-page :is(.choice-card.is-wrong,.feedback-banner.is-retry),
+.custom.practice .result[data-ok=false] {background:var(--bad)!important;color:white!important}
+body.custom.activity-page .choice-card:is(.is-correct,.is-wrong) .choice-status,
+body.custom.activity-page .feedback-banner:is(.is-correct,.is-retry) span{color:white!important}
+.custom.contrast :is(.is-correct,.result[data-ok=true]){outline:4px solid yellow}
+.custom.contrast :is(.is-wrong,.result[data-ok=false]){outline:4px dashed yellow}
+.custom mark{background:#ffe378;color:#211800}
+
+.custom .emoji-art,.custom .counting-slot,.custom .round-step,.custom .practice .fruit {letter-spacing:normal;line-height:1}
+.custom .emoji-art.is-count {font-size:min(2.3em,40px)}
+.custom .counting-items {max-width:min(580px,100%)}
+.custom .target-frame {max-width:100%;padding-inline:12px}
+.custom .round-step {width:max(40px,1.8em);height:max(40px,1.8em)}
+.custom .activity-title-row h1 {line-height:1.3}
+.custom .activity-stage .choice-card {min-height:calc(72px + var(--hit))}
+.custom :is(.round-step.is-done,.reward-stat,.activity-status-tag){overflow-wrap:anywhere}
+.custom :is(.is-correct,.is-wrong,.is-retry) {border-color:currentColor!important}
+body.custom.themed .practice .result[data-ok], body.custom.themed .palette-key span {color:white!important}
+body.custom .access-reading-highlight {background:#ffe378!important;color:#211800!important}
+body.custom.themed .round-step.is-current {outline:2px solid var(--ink);outline-offset:2px}
+.custom :is(button,a):focus-visible {outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 3px var(--paper)}
+.custom.focus :is(.activity-title-row h1 span,.round-steps,.completion-stars),
+.custom.simple .activity-title-row h1 span {display:none}
+.custom.still :is(button,a):active{transform:none!important}
+
+body.custom.themed .activity-stage .choice-card.is-correct,
+body.custom.themed .activity-stage .choice-card.is-wrong {color:white!important}
+body.custom.contrast .activity-stage :is(.choice-card,.feedback-banner):is(.is-correct,.is-wrong,.is-retry),
+.custom.contrast .practice .result[data-ok],.practice.custom.contrast .result[data-ok] {
+    background:black!important; color:yellow!important;
+}
+body.custom.contrast .activity-stage :is(.is-correct,.is-wrong,.is-retry) span {color:yellow!important}
+.custom.contrast .feedback-banner.is-retry {border-style:dashed}
+.custom .practice .fruit, .practice.custom .fruit {overflow-wrap:anywhere}

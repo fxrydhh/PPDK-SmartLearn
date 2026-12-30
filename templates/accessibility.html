@@ -22,8 +22,8 @@
 {% for key, pair in group.items() %}
 <label>{{ pair[0] }}
 {% if key == 'volume' %}
-<span><input type="range" id="volume" min="0" max="100"><output for="volume"></output></span>
-{% elif pair[1]|length == 2 %}
+<span><input type="range" aria-label="Audio volume" id="volume" min="0" max="100"><output for="volume"></output></span>
+{% elif pair[1] in ([0, 1], [1, 0]) %}
 <input type="checkbox" id="{{ key }}">
 {% else %}
 <select id="{{ key }}">

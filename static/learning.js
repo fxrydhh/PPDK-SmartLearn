@@ -45,25 +45,6 @@
         return `<span class="${cls}" aria-hidden="true">${EMOJIS[key] || "⭐"}</span>`;
     }
 
-    function playTone(kind) {
-        try {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!AudioCtx) return;
-            const ctx = new AudioCtx();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = "sine";
-            osc.frequency.value = kind === "correct" ? 587.33 : 293.66;
-            gain.gain.value = 0.06;
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            osc.stop(ctx.currentTime + 0.14);
-        } catch (_err) {
-            // Audio feedback is optional if browser blocks autoplay.
-        }
-    }
-
     function readPending() {
         try {
             const parsed = JSON.parse(localStorage.getItem(PENDING_KEY) || "[]");
@@ -117,7 +98,22 @@
         }
     }
 
-    function initActivityPlayer(root) {
+    function initActivityPlayer(root, profile) {
+        const prefs = profile?.values || {volume:75, encourage:1, indicators:"both"};
+        const audio = SmartAccess.createAudio(root,prefs);
+        const repeat = root.querySelector(".repeat");
+        const show = root.querySelector(".show-answers");
+        const drop = root.querySelector(".drop");
+        const drag = prefs.method === "drag and drop";
+        let autoNext, reminder, lastButton, lastTap;
+        if (!profile) root.querySelector(".audio-note").textContent = "Settings unavailable. Reload to try again.";
+        repeat.hidden = !(prefs.instructions || prefs.speech_enabled);
+        window.addEventListener("pagehide", () => {
+            clearTimeout(autoNext);
+            clearInterval(reminder);
+            audio.dispose();
+        });
+        window.addEventListener("pageshow", event => { if(event.persisted) location.reload(); });
         const dataEl = document.getElementById("activity-rounds-data");
         if (!dataEl) return;
         const rounds = JSON.parse(dataEl.textContent);
@@ -157,7 +153,15 @@
             } else {
                 feedbackIcon.textContent = "";
             }
+            const result = kind !== "neutral";
+            feedbackIcon.hidden = prefs.indicators === "text";
+            feedbackText.hidden = result && prefs.indicators === "icons";
             feedbackText.textContent = message;
+            feedbackBanner.setAttribute("aria-label", message);
+            if (result) {
+                audio.chime(kind === "correct");
+                if (prefs.feedback) audio.speak(message);
+            }
         }
 
         function updateSteps() {
@@ -181,12 +185,33 @@
 
         function renderRound() {
             const round = rounds[index];
+            audio.stopSpeech();
             roundSolved = false;
             roundHadMistake = false;
             nextBtn.hidden = true;
             updateSteps();
 
             roundPrompt.textContent = round.prompt;
+            repeat.onclick = () => audio.speak(round.prompt, roundPrompt);
+            if (prefs.instructions) repeat.onclick();
+            feedbackBanner.hidden = !!prefs.steps;
+            show.hidden = !prefs.steps;
+            choicesGrid.hidden = !!prefs.steps;
+            drop.hidden = !drag || !!prefs.steps;
+            show.onclick = () => {
+                feedbackBanner.hidden = false;
+                show.hidden = true;
+                choicesGrid.hidden = false;
+                drop.hidden = !drag;
+                choicesGrid.firstElementChild.focus();
+                if (prefs.instructions) audio.speak(feedbackText.textContent);
+            };
+            drop.ondragover = event => event.preventDefault();
+            drop.ondrop = event => {
+                event.preventDefault();
+                const id = event.dataTransfer.getData("text/plain");
+                Array.from(choicesGrid.children).find(btn => btn.dataset.choiceId === id)?.click();
+            };
             stimulusStage.innerHTML = "";
             choicesGrid.innerHTML = "";
 
@@ -221,6 +246,8 @@
                 btn.type = "button";
                 btn.className = "choice-card";
                 btn.dataset.choiceId = choice.id;
+                btn.draggable = drag;
+                btn.ondragstart = event => event.dataTransfer.setData("text/plain", btn.dataset.choiceId);
 
                 if (root.dataset.activityType === "picture_matching") {
                     btn.innerHTML = `${emojiHtml(choice.id)}<span class="choice-status" aria-hidden="true"></span>`;
@@ -236,9 +263,16 @@
             });
         }
 
+        function indicator(icon, text) {
+            return prefs.indicators === "icons" ? icon : prefs.indicators === "text" ? text : icon + " " + text;
+        }
+
         function handleChoice(button, choice, round) {
             if (roundSolved) return;
             const started = performance.now();
+            if (prefs.guard && button === lastButton && started - lastTap < 450) return;
+            lastButton = button;
+            lastTap = started;
             totalAttempts += 1;
 
             const statusSpan = button.querySelector(".choice-status");
@@ -251,7 +285,7 @@
                 button.classList.remove("is-wrong");
                 button.classList.add("is-correct");
                 if (statusSpan) {
-                    statusSpan.textContent = `${EMOJIS.check} Correct`;
+                    statusSpan.textContent = indicator(EMOJIS.check, "Correct");
                 }
                 const slot = stimulusStage.querySelector(".counting-slot");
                 if (slot) {
@@ -265,9 +299,9 @@
                 nextBtn.hidden = false;
                 setFeedback(
                     "correct",
-                    isLast ? "Correct! Tap See My Score to finish." : "Correct! Great work. Tap Next Question."
+                    prefs.advance || !prefs.encourage ? "Correct!" : isLast ? "Correct! Tap See My Score to finish." : "Correct! Great work. Tap Next Question."
                 );
-                playTone("correct");
+                if (prefs.advance) autoNext = setTimeout(() => nextBtn.click(), 2500);
                 window.__lastFeedbackMs = Number((performance.now() - started).toFixed(2));
                 nextBtn.focus();
             } else {
@@ -275,10 +309,9 @@
                 wrongAttempts += 1;
                 button.classList.add("is-wrong");
                 if (statusSpan) {
-                    statusSpan.textContent = `${EMOJIS.tryIcon} Try again`;
+                    statusSpan.textContent = indicator(EMOJIS.tryIcon, "Try again");
                 }
-                setFeedback("retry", "Good try. That is not the match yet. Try another card.");
-                playTone("retry");
+                setFeedback("retry", !prefs.encourage ? "Incorrect." : "Good try. That is not the match yet. Try another card.");
                 window.__lastFeedbackMs = Number((performance.now() - started).toFixed(2));
             }
         }
@@ -324,6 +357,8 @@
         }
 
         function finishActivity() {
+            clearInterval(reminder);
+            audio.stop();
             roundSteps.querySelectorAll(".round-step").forEach((step, stepIdx) => {
                 step.classList.remove("is-current");
                 step.classList.add("is-done");
@@ -341,6 +376,7 @@
             document.getElementById("completion-message").textContent =
                 `You completed ${activityTitle} and got ${firstTryCorrect} out of ${maxScore} on the first try.`;
             renderCompletionStars(localStars);
+            if (prefs.feedback) audio.speak(document.getElementById("completion-message").textContent);
 
             lastPayload = {
                 completion_id: root.dataset.play,
@@ -355,6 +391,8 @@
         }
 
         nextBtn.addEventListener("click", () => {
+            clearTimeout(autoNext);
+            if (!roundSolved || playPanel.hidden) return;
             if (index < rounds.length - 1) {
                 index += 1;
                 renderRound();
@@ -370,6 +408,13 @@
             saveResult(lastPayload);
         });
 
+        if (parseInt(prefs.breaks, 10)) {
+            reminder = setInterval(() => {
+                clearTimeout(autoNext);
+                audio.stop();
+                root.querySelector(".audio-note").textContent = "Time for a break. Continue when ready.";
+            }, parseInt(prefs.breaks, 10) * 60000);
+        }
         renderRound();
     }
 
@@ -381,7 +426,7 @@
         let timer = null;
         link.addEventListener("click", (event) => {
             event.preventDefault();
-            target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+            target.scrollIntoView({ behavior: reduced || document.body.classList.contains("still") ? "auto" : "smooth", block: "start" });
             history.replaceState(null, "", "#my-rewards");
             target.classList.remove("is-highlighted");
             // Force reflow so rapid clicks replay the gentle highlight.
@@ -392,12 +437,12 @@
         });
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
         wireSmoothRewardsLink();
 
         const playerRoot = document.getElementById("activity-app");
         if (playerRoot) {
-            initActivityPlayer(playerRoot);
+            initActivityPlayer(playerRoot, await window.accessProfile);
         } else {
             syncPendingResults();
         }

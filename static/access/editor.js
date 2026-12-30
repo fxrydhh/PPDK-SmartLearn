@@ -26,7 +26,7 @@
             if (input.type === "checkbox") input.checked = !!value;
             else input.value = value;
         }
-        document.querySelector("output").textContent = draft.volume + "%";
+        document.querySelector('output[for="volume"]').textContent = draft.volume + "%";
         sample();
     }
     for (const [icon, label, values] of presets) {
@@ -57,6 +57,7 @@
     }
     el("reset").onclick = () => {
         draft = {...info.defaults};
+        if (el("choices")) el("choices").value = 3;
         sync();
         el("notice").textContent = "Defaults loaded for preview.";
     };
@@ -101,7 +102,7 @@
         try {
             const response = await fetch(location.pathname, {
                 method:"POST", headers:{"Content-Type":"application/json","X-Access-Token":token},
-                body:JSON.stringify(payload), signal:AbortSignal.timeout(15000)
+                body:JSON.stringify(payload), signal:AbortSignal.timeout?.(15000)
             });
             if (!response.ok || !(await response.json()).saved) throw Error();
             location.replace("/dashboard");

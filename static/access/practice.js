@@ -19,6 +19,10 @@ window.SmartAccess = (() => {
             gap:p.gap==="wide"?"24px":"10px"};
         for(const [key,value] of Object.entries(vars)) root.style.setProperty("--"+key,value);
         root.classList.add("custom");
+        root.dataset.palette = p.palette;
+        root.classList.toggle("contrast", !!p.contrast);
+        root.classList.toggle("wide-gap", p.gap === "wide");
+        root.classList.toggle("large-text", ["large","extra large"].includes(p.font_size));
         root.classList.toggle("themed", !!(p.contrast || p.calm || p.theme !== "default"));
         if (root === document.body && p.font_style === "default")
             root.style.setProperty("--face", "Verdana, Arial, sans-serif");
@@ -26,11 +30,88 @@ window.SmartAccess = (() => {
             root.classList.toggle(key,!!on);
     }
 
+    function createAudio(root,p){
+        const music = new Audio();
+        const song = root.querySelector(".music");
+        const note = root.querySelector(".audio-note");
+        if(p.music && !p.calm){
+            song.hidden=false;
+            music.src="/static/access/quiet.mp3";
+            music.loop=true;
+            music.volume=p.volume/500;
+            song.onclick=async()=>{
+                if(music.paused){
+                    try{await music.play();song.textContent="Pause music";}
+                    catch{note.textContent="Music unavailable.";}
+                } else {music.pause();song.textContent="Play music";}
+            };
+        }
+        let voice, context, highlighted;
+        function speak(text, question){
+            note.textContent="";
+            if(!p.volume) {note.textContent="Audio volume is set to zero.";return;}
+            if(!window.speechSynthesis || !window.SpeechSynthesisUtterance){
+                note.textContent="Speech is unavailable on this device.";
+                return;
+            }
+            const mark = highlighted?.querySelector("mark");
+            if (mark) mark.replaceWith(mark.textContent);
+            highlighted=question;
+            voice=null;
+            speechSynthesis.cancel();
+            if(question) question.textContent=text;
+            const u=voice=new SpeechSynthesisUtterance(text);
+            u.lang="en-US";
+            u.rate=p.speech_rate;
+            u.volume=p.volume/100;
+            if(question && p.word_highlighting){
+                u.onboundary=e=>{
+                    if(voice!==u || e.name!=="word") return;
+                    const mark=document.createElement("mark");
+                    mark.textContent=text.slice(e.charIndex).split(" ")[0];
+                    question.replaceChildren(text.slice(0,e.charIndex),mark,text.slice(e.charIndex+mark.textContent.length));
+                };
+                u.onend=()=>{if(voice===u) question.textContent=text;};
+            }
+            u.onerror=e=>{
+                if(voice===u && !["interrupted","canceled"].includes(e.error))
+                    note.textContent="Speech unavailable. Try Repeat instructions or check your device voice settings.";
+            };
+            speechSynthesis.resume();
+            speechSynthesis.speak(u);
+        }
+        function chime(ok){
+            if(!p.volume || !p.effects || p.calm) return;
+            const AudioEngine=window.AudioContext || window.webkitAudioContext;
+            if(!AudioEngine) {note.textContent="Sound unavailable.";return;}
+            try {
+                context ||= new AudioEngine();
+                if(context.state==="suspended") context.resume().catch(()=>note.textContent="Sound unavailable.");
+                const tone=context.createOscillator(), gain=context.createGain();
+                tone.frequency.value=ok?620:330;
+                gain.gain.value=.06*p.volume/100;
+                gain.gain.exponentialRampToValueAtTime(.001,context.currentTime+.19);
+                tone.connect(gain).connect(context.destination);
+                tone.start();tone.stop(context.currentTime+.2);
+            } catch { note.textContent="Sound unavailable."; }
+        }
+        function stopSpeech(){
+            if(voice) {voice=null; window.speechSynthesis?.cancel();}
+        }
+        function stop(){
+            stopSpeech();
+            music.pause();
+            song.textContent="Play music";
+        }
+        return {speak,chime,stop,stopSpeech,dispose(){stop();context?.close();}};
+    }
+
     function practice(root, prefs, count){
         const p = {...prefs};
         apply(root,p);
         root.innerHTML = `
             <strong>Counting practice</strong>
+            <div class="palette-key"><span>Correct</span> <span>Try again</span></div>
             <p class="ornament">Try it at your own pace.</p>
             <p class="question" tabindex="-1"></p>
             <div class="fruit" role="img"></div>
@@ -48,54 +129,11 @@ window.SmartAccess = (() => {
         const find = name => root.querySelector("."+name);
         const question=find("question"), fruit=find("fruit"), answers=find("answers"), result=find("result");
         const step=find("step"), drop=find("drop"), rest=find("rest"), clock=find("clock");
-        const music = new Audio();
-        const song = find("music");
-        if(p.music && !p.calm){
-            song.hidden=false;
-            music.src="/static/access/quiet.mp3";
-            music.loop=true;
-            music.volume=.15;
-            song.onclick=async()=>{
-                if(music.paused){
-                    try{await music.play();song.textContent="Pause music";}
-                    catch{find("audio-note").textContent="Music unavailable.";}
-                } else {music.pause();song.textContent="Play music";}
-            };
-        }
-        let voice, context, round=0, nextTimer, countdown, last=-Infinity, done=false;
+        const audio = createAudio(root,p);
+        const speak = (text, highlight) => audio.speak(text,highlight ? question : null);
+        let round=0, lastChoice, nextTimer, countdown, last=-Infinity, done=false;
         const drag = p.method==="drag and drop";
         let promptText;
-        function speak(text, highlight=false){
-            if(!window.speechSynthesis || !window.SpeechSynthesisUtterance){
-                find("audio-note").textContent="Speech is unavailable on this device.";
-                return;
-            }
-            speechSynthesis.cancel();
-            question.textContent=promptText;
-            const u=voice=new SpeechSynthesisUtterance(text);
-            u.rate=p.speech_rate;
-            u.volume=p.volume/100;
-            if(highlight && p.word_highlighting){
-                u.onboundary=e=>{
-                    if(voice!==u || e.name!=="word") return;
-                    const mark=document.createElement("mark");
-                    mark.textContent=text.slice(e.charIndex).split(" ")[0];
-                    question.replaceChildren(text.slice(0,e.charIndex),mark,text.slice(e.charIndex+mark.textContent.length));
-                };
-                u.onend=()=>{if(voice===u) question.textContent=promptText;};
-            }
-            speechSynthesis.speak(u);
-        }
-        function chime(ok){
-            if(!p.effects || p.calm || !window.AudioContext) return;
-            context ||= new AudioContext();
-            const tone=context.createOscillator(), gain=context.createGain();
-            tone.frequency.value=ok?620:330;
-            gain.gain.value=.06;
-            gain.gain.exponentialRampToValueAtTime(.001,context.currentTime+.19);
-            tone.connect(gain).connect(context.destination);
-            tone.start();tone.stop(context.currentTime+.2);
-        }
         function tick(){
             clearInterval(countdown);
             clock.textContent="";
@@ -111,7 +149,8 @@ window.SmartAccess = (() => {
             },1000);
         }
         function answer(n){
-            if(done || rest.hidden===false || (p.guard && performance.now()-last<450)) return;
+            if(done || !rest.hidden || (p.guard && n===lastChoice && performance.now()-last<450)) return;
+            lastChoice=n;
             last=performance.now();
             const correct=n===1+(round+1)%count;
             const text=correct?(p.encourage?"Correct! Well done!":"Correct"):(p.encourage?"Try again. You can do it!":"Incorrect");
@@ -119,7 +158,7 @@ window.SmartAccess = (() => {
             result.textContent=[p.indicators==="text"?"":(correct?"✓":"✕"),p.indicators==="icons"?"":text].join(" ");
             result.setAttribute("aria-label",text);
             if(p.feedback) speak(text);
-            chime(correct);
+            audio.chime(correct);
             if(correct){
                 done=true;
                 clearInterval(countdown);
@@ -138,8 +177,10 @@ window.SmartAccess = (() => {
             question.focus({preventScroll:true});
         }
         function start(move=false){
+            audio.stopSpeech();
             if(move) round++;
             done=false;
+            lastChoice=null;
             promptText=p.steps?"Count the apples.":"Count the apples and choose the matching number.";
             question.textContent=promptText;
             const amount=1+(round+1)%count;
@@ -178,7 +219,7 @@ window.SmartAccess = (() => {
         const reminder=p.breaks==="off"?null:setInterval(()=>{
             clearInterval(countdown); clearTimeout(nextTimer);
             rest.hidden=false;answers.inert=true;step.disabled=true;
-            music.pause();song.textContent="Play music";
+            audio.stop();
             rest.focus();
         },parseInt(p.breaks,10)*60000);
         rest.onclick=()=>{
@@ -190,9 +231,8 @@ window.SmartAccess = (() => {
         if(p.instructions && root.id!=="sample") speak(promptText,true);
         return ()=>{
             clearTimeout(nextTimer);clearInterval(countdown);clearInterval(reminder);
-            if(voice) window.speechSynthesis?.cancel();
-            music.pause();context?.close();root.replaceChildren();
+            audio.dispose();root.replaceChildren();
         };
     }
-    return {apply,practice};
+    return {apply,practice,createAudio};
 })();

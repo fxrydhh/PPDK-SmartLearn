@@ -63,3 +63,21 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(self.read()["values"], dict(values, theme="dark", speech_rate=.75))
         self.login(2, "Child")
         self.assertEqual(self.read()["values"], dict(values, theme="dark"))
+
+    def test_editor_control_types_and_saved_values(self):
+        from access_settings import FIELDS
+        self.login(1, "Child")
+        page = self.client.get("/accessibility").get_data(as_text=True)
+        values = self.read()["values"]
+        for key, (_, options) in FIELDS.items():
+            with self.subTest(field=key):
+                if key == "volume":
+                    control = 'input type="range"'
+                elif options in ([0, 1], [1, 0]):
+                    control = 'input type="checkbox"'
+                else:
+                    control = 'select'
+                self.assertRegex(page, f'<{control}[^>]* id="{key}"')
+                values[key] = options[-1]
+        self.assertEqual(self.save("/accessibility", values), 200)
+        self.assertEqual(self.read()["values"], values)

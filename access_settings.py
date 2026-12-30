@@ -33,7 +33,7 @@ GROUPS = {
         "feedback": ("Speak feedback", [0, 1]),
         "speech_rate": ("Speech speed", [1, .5, .75, 1.25] +
                         [i / 10 for i in range(6, 21) if i != 10]),
-        "volume": ("Voice volume", list(range(101))),
+        "volume": ("Audio volume", list(range(101))),
         "effects": ("Sound effects", [0, 1]),
         "music": ("Background music", [0, 1]),
     },

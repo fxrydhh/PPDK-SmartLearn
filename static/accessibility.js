@@ -1,3 +1,7 @@
+window.accessProfile = fetch("/accessibility?format=json", {
+    cache:"no-store", signal:AbortSignal.timeout?.(8000)
+}).then(response => response.ok ? response.json() : null).catch(() => null);
+
 document.addEventListener("DOMContentLoaded", async () => {
     const toolbar = document.querySelector(".access-tools");
     const readingProgress = document.getElementById("reading-progress");
@@ -6,9 +10,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     let readingElements = [], currentReadingIndex = -1;
     let dispose;
     try {
-        const response = await fetch("/accessibility?format=json", {cache:"no-store"});
-        if (!response.ok) throw Error();
-        const data = await response.json();
+        const data = await window.accessProfile;
         preferences = data.values;
         SmartAccess.apply(document.body, preferences);
         const area = document.getElementById("practice-area");
@@ -170,16 +172,18 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (utterance !== currentUtterance || !isReading) return;
 
             currentUtterance = null;
-            readingProgress.textContent =
-                `Finished line ${currentReadingIndex + 1}. Press Arrow Down for next line.`;
+            moveToNextLine();
         };
 
         utterance.onerror = event => {
+            if (currentUtterance !== utterance) return;
             if (event.error !== "canceled" && event.error !== "interrupted") {
-                console.error("Speech reader error:", event.error);
+                stopReading();
+                status.textContent = "Speech unavailable. Check your device voice settings.";
             }
         };
 
+        window.speechSynthesis.resume();
         window.speechSynthesis.speak(utterance);
     }
 
@@ -188,12 +192,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     // ------------------------------------------
 
     function readPage() {
-        if (!("speechSynthesis" in window)) {
+        if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
             status.textContent =
                 "Speech reading is not supported by this browser.";
             return;
         }
 
+        if (!preferences.volume) { status.textContent = "Audio volume is set to zero."; return; }
         if (!preferences.speech_enabled) {
             status.textContent =
                 "Please enable Speech Reading first.";
@@ -205,7 +210,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const content = document.querySelector("main") || document.body;
 
         readingElements = Array.from(
-            content.querySelectorAll("h1, h2, h3, p, li, button")
+            content.querySelectorAll("h1, h2, h3, p, li, button, a")
         ).filter(element => {
             return (
                 !toolbar.contains(element) && element.getClientRects().length > 0 &&
