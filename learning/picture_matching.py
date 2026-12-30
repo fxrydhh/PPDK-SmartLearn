@@ -10,6 +10,22 @@ ITEMS = [
     {"id": "boat", "label": "Boat"},
     {"id": "butterfly", "label": "Butterfly"},
     {"id": "flower", "label": "Flower"},
+    {"id": "elephant", "label": "Elephant"},
+    {"id": "frog", "label": "Frog"},
+    {"id": "penguin", "label": "Penguin"},
+    {"id": "whale", "label": "Whale"},
+    {"id": "monkey", "label": "Monkey"},
+    {"id": "panda", "label": "Panda"},
+    {"id": "banana", "label": "Banana"},
+    {"id": "strawberry", "label": "Strawberry"},
+    {"id": "watermelon", "label": "Watermelon"},
+    {"id": "car", "label": "Car"},
+    {"id": "airplane", "label": "Airplane"},
+    {"id": "train", "label": "Train"},
+    {"id": "rocket", "label": "Rocket"},
+    {"id": "rainbow", "label": "Rainbow"},
+    {"id": "balloon", "label": "Balloon"},
+    {"id": "umbrella", "label": "Umbrella"},
 ]
 
 

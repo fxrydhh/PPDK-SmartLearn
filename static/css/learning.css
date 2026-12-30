@@ -1,0 +1,920 @@
+/* Person 2 styles: additive rules for the pastel rainbow Child Dashboard
+ * and matching Activity Player. Loaded after style.css so teammate styles stay intact.
+ */
+
+body.child-dashboard,
+body.activity-page {
+    --sl-focus: #D97706;
+    /* Reserve space at the top for Person 3's fixed Accessibility button. */
+    padding-top: 76px;
+}
+
+body.child-dashboard [hidden],
+body.activity-page [hidden] {
+    display: none !important;
+}
+
+body.child-dashboard button,
+body.activity-page button {
+    width: auto;
+    margin-top: 0;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+body.child-dashboard button:disabled,
+body.activity-page button:disabled {
+    cursor: not-allowed;
+}
+
+body.child-dashboard a,
+body.activity-page a {
+    cursor: pointer;
+}
+
+body.child-dashboard :focus-visible,
+body.activity-page :focus-visible {
+    outline: 3px solid var(--sl-focus);
+    outline-offset: 3px;
+}
+
+.sync-banner {
+    margin-bottom: 18px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: #E6F6EC;
+    border: 2px solid #1E7A44;
+    color: #13532D;
+    font-weight: bold;
+}
+
+/* =========================================
+   CHILD DASHBOARD (ADDITIVE ONLY)
+   ========================================= */
+
+.dashboard-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+body.child-dashboard .dashboard-nav-btn,
+body.activity-page .nav-tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 10px 18px;
+    border: 2px solid #dcd6ee;
+    border-radius: 15px;
+    background: #ffffff;
+    color: #493b60;
+    font-size: 15px;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+body.child-dashboard .dashboard-nav-btn:hover,
+body.activity-page .nav-tile:hover {
+    background: #f3edff;
+}
+
+.welcome-copy {
+    min-width: 0;
+}
+
+.start-learning-btn,
+body.activity-page .primary-tile-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 50px;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 15px;
+    background: #5B3FA8;
+    color: #ffffff;
+    font-weight: bold;
+    font-size: 16px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.start-learning-btn {
+    margin-top: 16px;
+}
+
+.start-learning-btn:hover,
+body.activity-page .primary-tile-btn:hover,
+.play-activity-btn:hover {
+    background: #472F8A;
+}
+
+.child-dashboard .activity-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.activity-card-tags {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    min-height: 28px;
+}
+
+.activity-status-tag {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.activity-status-tag.is-rounds {
+    background: #f3edff;
+    color: #55418f;
+}
+
+.activity-status-tag.is-assigned {
+    background: #e3f2ff;
+    color: #144B75;
+}
+
+.activity-status-tag.is-done {
+    background: #e6f6ec;
+    color: #13532D;
+}
+
+.play-activity-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 50px;
+    margin-top: auto;
+    padding: 12px 20px;
+    border-radius: 15px;
+    background: #5B3FA8;
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.rewards-extra {
+    margin-top: 22px;
+}
+
+.rewards-extra h3 {
+    color: #55418f;
+    margin-bottom: 10px;
+}
+
+.rewards-empty-note {
+    color: #66647a;
+}
+
+.rewards-badges {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+}
+
+.rewards-badge-item {
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: #f3edff;
+    color: #493b60;
+}
+
+.rewards-badge-item strong {
+    display: block;
+    color: #55418f;
+    margin-bottom: 4px;
+}
+
+.rewards-badge-item span {
+    display: block;
+    font-size: 14px;
+    color: #5b556e;
+}
+
+.rewards-recent {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.rewards-recent-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: #f3edff;
+    color: #493b60;
+}
+
+.rewards-recent-title strong {
+    display: block;
+    color: #55418f;
+}
+
+.rewards-recent-title span {
+    font-size: 13px;
+    color: #5b556e;
+}
+
+.rewards-recent-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: bold;
+    color: #5B3FA8;
+}
+
+/* =========================================
+   ACTIVITY PLAYER (MATCHES CHILD DASHBOARD)
+   ========================================= */
+
+body.activity-page {
+    display: block;
+    min-height: 100vh;
+    padding: 76px 20px 36px;
+    background: linear-gradient(135deg, #fff0f5, #e5f4ff, #f3eaff);
+    color: #493b60;
+    line-height: 1.5;
+}
+
+.activity-shell-wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    min-width: 0;
+}
+
+.activity-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.topbar-right {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.activity-header-block {
+    margin-bottom: 18px;
+}
+
+.activity-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 6px;
+}
+
+.activity-title-row h1 {
+    font-size: clamp(1.6em, 3vw, 2.05em);
+    color: #6854b5;
+}
+
+.round-counter {
+    font-weight: bold;
+    padding: 6px 14px;
+    border-radius: 12px;
+    background: #ffffff;
+    border: 2px solid #dcd6ee;
+    color: #55418f;
+}
+
+.activity-instruction {
+    color: #5b556e;
+    margin-bottom: 12px;
+}
+
+.round-steps {
+    list-style: none;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.round-step {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    background: #ffffff;
+    border: 2px solid #dcd6ee;
+    color: #5b556e;
+}
+
+.round-step.is-current {
+    background: #5B3FA8;
+    border-color: #5B3FA8;
+    color: #ffffff;
+}
+
+.round-step.is-done {
+    background: #E6F6EC;
+    border-color: #1E7A44;
+    color: #13532D;
+}
+
+.activity-stage,
+.completion-panel {
+    background: #ffffff;
+    border-radius: 23px;
+    padding: 28px;
+    box-shadow: 0 8px 22px rgba(83, 76, 130, 0.10);
+}
+
+body.activity-page.accent-berry .activity-stage,
+body.activity-page.accent-berry .completion-panel {
+    border-top: 6px solid #ffb3c6;
+}
+
+body.activity-page.accent-sky .activity-stage,
+body.activity-page.accent-sky .completion-panel {
+    border-top: 6px solid #9ad9f5;
+}
+
+.round-prompt {
+    font-size: clamp(1.25em, 2.4vw, 1.6em);
+    text-align: center;
+    color: #55418f;
+    margin-bottom: 18px;
+}
+
+.stimulus-stage {
+    min-height: 164px;
+    padding: 20px;
+    border-radius: 18px;
+    background: #f3edff;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.target-frame {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 16px 30px;
+    background: #ffffff;
+    border: 3px solid #ffb3c6;
+    border-radius: 18px;
+    box-shadow: 0 4px 12px rgba(83, 76, 130, 0.08);
+}
+
+.target-label {
+    font-weight: bold;
+    color: #493b60;
+    font-size: 1.1em;
+}
+
+.counting-items {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    max-width: 580px;
+}
+
+.counting-item {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    background: #ffffff;
+    border: 2px solid #9ad9f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.counting-equals {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 2em;
+    font-weight: bold;
+    color: #144B75;
+}
+
+.counting-slot {
+    width: 68px;
+    height: 68px;
+    border-radius: 16px;
+    border: 3px dashed #1B6CA8;
+    background: #e3f2ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.emoji-art {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    font-size: 2.6em;
+}
+
+.emoji-art.is-target {
+    font-size: 3.4em;
+}
+
+.emoji-art.is-count {
+    font-size: 2.3em;
+}
+
+.emoji-art.is-star {
+    font-size: 2.4em;
+}
+
+/* Reserved-height feedback banner prevents layout jump. */
+.feedback-banner {
+    min-height: 64px;
+    padding: 12px 18px;
+    border-radius: 15px;
+    border: 2px solid #dcd6ee;
+    background: #fcfbff;
+    color: #5b556e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 18px;
+    font-weight: bold;
+    font-size: 1.05em;
+    text-align: center;
+}
+
+.feedback-banner.is-correct {
+    background: #E6F6EC;
+    border-color: #1E7A44;
+    color: #13532D;
+}
+
+.feedback-banner.is-retry {
+    background: #FFF4E5;
+    border-color: #B8650A;
+    color: #7A4000;
+}
+
+.feedback-icon {
+    font-size: 1.35em;
+    line-height: 1;
+}
+
+.choices-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+body.activity-page .choice-card {
+    min-height: 118px;
+    padding: 16px 12px;
+    border-radius: 18px;
+    border: 2px solid #dcd6ee;
+    background: #ffffff;
+    color: #493b60;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-weight: bold;
+    font-size: 1.05em;
+    box-shadow: 0 4px 12px rgba(83, 76, 130, 0.07);
+    transition: transform 80ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+
+body.activity-page .choice-card:hover:not(:disabled) {
+    background: #f3edff;
+    border-color: #5B3FA8;
+}
+
+body.activity-page .choice-card:active:not(:disabled) {
+    transform: translateY(2px);
+}
+
+body.activity-page .choice-card.is-number {
+    font-size: 2.1em;
+    min-height: 118px;
+}
+
+body.activity-page .choice-card.is-correct {
+    background: #E6F6EC;
+    border-color: #1E7A44;
+    color: #13532D;
+}
+
+body.activity-page .choice-card.is-wrong {
+    background: #FFF4E5;
+    border-color: #B8650A;
+    color: #7A4000;
+}
+
+.choice-status {
+    font-size: 0.85em;
+}
+
+.choice-status:empty {
+    display: none;
+}
+
+body.activity-page .choice-card.is-number .choice-status {
+    font-size: 0.48em;
+}
+
+.activity-actions {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+/* Completion panel */
+.completion-panel {
+    text-align: center;
+}
+
+.completion-stars {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.completion-panel h2 {
+    font-size: clamp(1.5em, 2.8vw, 1.9em);
+    color: #55418f;
+    margin-bottom: 8px;
+}
+
+.completion-message {
+    color: #5b556e;
+    margin-bottom: 22px;
+}
+
+.completion-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.reward-stat {
+    padding: 18px;
+    border-radius: 18px;
+    background: #f3edff;
+}
+
+.reward-stat-star {
+    background: #FFF8E6;
+    border: 2px solid #D9820B;
+}
+
+.reward-stat-label {
+    display: block;
+    font-size: 0.92em;
+    color: #5b556e;
+    font-weight: bold;
+    margin-bottom: 6px;
+}
+
+.reward-stat-star .reward-stat-label {
+    color: #7A4000;
+}
+
+.reward-stat strong {
+    display: block;
+    font-size: 1.7em;
+    color: #55418f;
+}
+
+.reward-stat-star strong {
+    color: #7A4000;
+}
+
+.save-status {
+    font-weight: bold;
+    color: #5b556e;
+    margin-bottom: 16px;
+}
+
+.save-status.is-ok {
+    color: #13532D;
+}
+
+.save-status.is-error {
+    color: #7A4000;
+}
+
+.completion-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+/* =========================================
+   PERSON 3 ACCESSIBILITY THEME OVERRIDES
+   ========================================= */
+
+body.child-dashboard.access-theme-dark,
+body.activity-page.access-theme-dark {
+    background: #1E1E1E !important;
+    color: #FFFFFF !important;
+}
+
+body.child-dashboard.access-theme-dark .dashboard-nav-btn,
+body.activity-page.access-theme-dark .nav-secondary,
+body.child-dashboard.access-theme-dark .rewards-badge-item,
+body.child-dashboard.access-theme-dark .rewards-recent-row,
+body.child-dashboard.access-theme-dark .progress-info div,
+body.activity-page.access-theme-dark .activity-stage,
+body.activity-page.access-theme-dark .completion-panel,
+body.activity-page.access-theme-dark .stimulus-stage,
+body.activity-page.access-theme-dark .target-frame,
+body.activity-page.access-theme-dark .counting-item,
+body.activity-page.access-theme-dark .choice-card,
+body.activity-page.access-theme-dark .feedback-banner,
+body.activity-page.access-theme-dark .reward-stat,
+body.activity-page.access-theme-dark .round-counter,
+body.activity-page.access-theme-dark .round-step {
+    background: #2F2F2F !important;
+    color: #FFFFFF !important;
+    border-color: #666666 !important;
+}
+
+body.child-dashboard.access-theme-dark .dashboard-header h1,
+body.child-dashboard.access-theme-dark .dashboard-header p,
+body.child-dashboard.access-theme-dark .welcome-card h2,
+body.child-dashboard.access-theme-dark .welcome-card p,
+body.child-dashboard.access-theme-dark .activities-section h2,
+body.child-dashboard.access-theme-dark .activities-section > p,
+body.child-dashboard.access-theme-dark .activity-card h3,
+body.child-dashboard.access-theme-dark .activity-card p,
+body.child-dashboard.access-theme-dark .progress-card h2,
+body.child-dashboard.access-theme-dark .progress-card > p,
+body.child-dashboard.access-theme-dark .dashboard-footer,
+body.child-dashboard.access-theme-dark .rewards-extra h3,
+body.child-dashboard.access-theme-dark .rewards-badge-item strong,
+body.child-dashboard.access-theme-dark .rewards-badge-item span,
+body.child-dashboard.access-theme-dark .rewards-recent-title strong,
+body.child-dashboard.access-theme-dark .rewards-recent-title span,
+body.child-dashboard.access-theme-dark .rewards-recent-meta,
+body.child-dashboard.access-theme-dark .rewards-empty-note,
+body.child-dashboard.access-theme-dark .progress-info span,
+body.child-dashboard.access-theme-dark .progress-info strong,
+body.activity-page.access-theme-dark .activity-title-row h1,
+body.activity-page.access-theme-dark .activity-instruction,
+body.activity-page.access-theme-dark .round-prompt,
+body.activity-page.access-theme-dark .target-label,
+body.activity-page.access-theme-dark .completion-panel h2,
+body.activity-page.access-theme-dark .completion-message,
+body.activity-page.access-theme-dark .reward-stat-label,
+body.activity-page.access-theme-dark .reward-stat strong,
+body.activity-page.access-theme-dark .counting-equals {
+    color: #FFFFFF !important;
+}
+
+body.child-dashboard.access-theme-dark .logout-button {
+    background: #B83B66 !important;
+    color: #FFFFFF !important;
+}
+
+body.activity-page.access-theme-dark .feedback-banner.is-correct,
+body.activity-page.access-theme-dark .choice-card.is-correct {
+    background: #1C3E2A !important;
+    border-color: #5EC987 !important;
+    color: #B7F2CC !important;
+}
+
+body.activity-page.access-theme-dark .feedback-banner.is-retry,
+body.activity-page.access-theme-dark .choice-card.is-wrong {
+    background: #473215 !important;
+    border-color: #F2B055 !important;
+    color: #FFE0B2 !important;
+}
+
+body.child-dashboard.access-theme-dark .activity-status-tag.is-rounds,
+body.child-dashboard.access-theme-dark .activity-status-tag.is-assigned,
+body.child-dashboard.access-theme-dark .activity-status-tag.is-done {
+    background: #3D3554 !important;
+    color: #FFFFFF !important;
+    border: 1px solid #888888;
+}
+
+body.child-dashboard.access-theme-dark .start-learning-btn,
+body.child-dashboard.access-theme-dark .play-activity-btn,
+body.activity-page.access-theme-dark .primary-tile-btn,
+body.activity-page.access-theme-dark .round-step.is-current {
+    background: #B9A4F5 !important;
+    color: #1A142B !important;
+}
+
+body.child-dashboard.access-theme-dark #accessibility-toggle,
+body.activity-page.access-theme-dark #accessibility-toggle,
+body.child-dashboard.access-theme-dark #accessibility-panel,
+body.activity-page.access-theme-dark #accessibility-panel {
+    background: #2F2F2F !important;
+    color: #FFFFFF !important;
+    border-color: #888888 !important;
+}
+
+body.child-dashboard.access-theme-dark #accessibility-panel label,
+body.activity-page.access-theme-dark #accessibility-panel label {
+    color: #FFFFFF !important;
+}
+
+body.child-dashboard.access-theme-dark #accessibility-panel select,
+body.activity-page.access-theme-dark #accessibility-panel select {
+    background: #1E1E1E !important;
+    color: #FFFFFF !important;
+    border: 2px solid #888888 !important;
+}
+
+body.child-dashboard.access-theme-high-contrast,
+body.activity-page.access-theme-high-contrast {
+    --sl-focus: #00FFFF;
+    background: #000000 !important;
+    color: #FFFF00 !important;
+}
+
+body.child-dashboard.access-theme-high-contrast .dashboard-nav-btn,
+body.activity-page.access-theme-high-contrast .nav-secondary,
+body.child-dashboard.access-theme-high-contrast .rewards-badge-item,
+body.child-dashboard.access-theme-high-contrast .rewards-recent-row,
+body.child-dashboard.access-theme-high-contrast .progress-info div,
+body.child-dashboard.access-theme-high-contrast .activity-status-tag,
+body.activity-page.access-theme-high-contrast .activity-stage,
+body.activity-page.access-theme-high-contrast .completion-panel,
+body.activity-page.access-theme-high-contrast .stimulus-stage,
+body.activity-page.access-theme-high-contrast .target-frame,
+body.activity-page.access-theme-high-contrast .counting-item,
+body.activity-page.access-theme-high-contrast .choice-card,
+body.activity-page.access-theme-high-contrast .feedback-banner,
+body.activity-page.access-theme-high-contrast .reward-stat,
+body.activity-page.access-theme-high-contrast .round-counter,
+body.activity-page.access-theme-high-contrast .round-step {
+    background: #000000 !important;
+    color: #FFFF00 !important;
+    border: 2px solid #FFFF00 !important;
+}
+
+body.child-dashboard.access-theme-high-contrast .logout-button,
+body.child-dashboard.access-theme-high-contrast .start-learning-btn,
+body.child-dashboard.access-theme-high-contrast .play-activity-btn,
+body.activity-page.access-theme-high-contrast .primary-tile-btn,
+body.activity-page.access-theme-high-contrast .round-step.is-current {
+    background: #FFFF00 !important;
+    color: #000000 !important;
+    border: 2px solid #FFFF00 !important;
+}
+
+body.child-dashboard.access-theme-high-contrast #accessibility-toggle,
+body.activity-page.access-theme-high-contrast #accessibility-toggle,
+body.child-dashboard.access-theme-high-contrast #accessibility-panel,
+body.activity-page.access-theme-high-contrast #accessibility-panel {
+    background: #000000 !important;
+    color: #FFFF00 !important;
+    border: 2px solid #FFFF00 !important;
+}
+
+body.child-dashboard.access-theme-high-contrast #accessibility-panel label,
+body.activity-page.access-theme-high-contrast #accessibility-panel label,
+body.child-dashboard.access-theme-high-contrast #accessibility-panel p,
+body.activity-page.access-theme-high-contrast #accessibility-panel p,
+body.child-dashboard.access-theme-high-contrast #accessibility-panel span,
+body.activity-page.access-theme-high-contrast #accessibility-panel span {
+    color: #FFFF00 !important;
+}
+
+body.child-dashboard.access-theme-high-contrast #accessibility-panel button,
+body.activity-page.access-theme-high-contrast #accessibility-panel button {
+    background: #FFFF00 !important;
+    color: #000000 !important;
+    border: 2px solid #FFFF00 !important;
+}
+
+body.child-dashboard.access-theme-high-contrast #accessibility-panel select,
+body.activity-page.access-theme-high-contrast #accessibility-panel select {
+    background: #000000 !important;
+    color: #FFFF00 !important;
+    border: 2px solid #FFFF00 !important;
+}
+
+body.access-simplified .activity-stage,
+body.access-simplified .completion-panel,
+body.access-simplified .target-frame,
+body.access-simplified .choice-card {
+    box-shadow: none !important;
+    border: 2px solid #777 !important;
+}
+
+/* =========================================
+   RESPONSIVE REFLOW (3 STATES)
+   ========================================= */
+
+@media (max-width: 900px) {
+    .choices-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    body.child-dashboard,
+    body.activity-page {
+        padding: 72px 14px 28px;
+    }
+
+    .dashboard-actions,
+    .topbar-right {
+        width: 100%;
+    }
+
+    body.child-dashboard .dashboard-nav-btn,
+    body.activity-page .nav-tile,
+    body.activity-page .primary-tile-btn {
+        flex: 1 1 auto;
+    }
+
+    .activity-stage,
+    .completion-panel {
+        padding: 18px 14px;
+    }
+
+    .counting-item {
+        width: 58px;
+        height: 58px;
+    }
+
+    .emoji-art.is-count {
+        font-size: 1.9em;
+    }
+}
+
+#my-rewards {
+    scroll-margin-top: 28px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    @keyframes rewards-highlight {
+        0% {
+            box-shadow: 0 8px 22px rgba(83, 76, 130, 0.10), 0 0 0 0 rgba(91, 63, 168, 0.45);
+        }
+        45% {
+            box-shadow: 0 8px 22px rgba(83, 76, 130, 0.10), 0 0 0 6px rgba(91, 63, 168, 0.25);
+        }
+        100% {
+            box-shadow: 0 8px 22px rgba(83, 76, 130, 0.10), 0 0 0 0 rgba(91, 63, 168, 0);
+        }
+    }
+
+    #my-rewards.is-highlighted {
+        animation: rewards-highlight 750ms ease-out;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.activity-page .choice-card {
+        transition: none !important;
+        transform: none !important;
+    }
+}

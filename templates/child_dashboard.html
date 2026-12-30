@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,6 +8,8 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/learning.css') }}">
 </head>
 
 <body class="child-dashboard">
@@ -21,62 +22,130 @@
                 <p>Hello, {{ session['username'] }}! Ready for a fun day?</p>
             </div>
 
-            <a href="{{ url_for('logout') }}" class="logout-button">
-                Log Out
-            </a>
+            <nav class="dashboard-actions" aria-label="Child navigation">
+                <button type="button" id="open-accessibility-btn" class="dashboard-nav-btn">
+                    Accessibility Settings
+                </button>
+                <a href="#my-rewards" class="dashboard-nav-btn">My Rewards</a>
+                <a href="{{ url_for('logout') }}" class="logout-button">
+                    Log Out
+                </a>
+            </nav>
         </header>
 
+        <div id="sync-banner" class="sync-banner" role="status" aria-live="polite" hidden></div>
+
         <section class="welcome-card">
-            <div>
+            <div class="welcome-copy">
                 <h2>Welcome, Super Learner! ⭐</h2>
                 <p>Let's learn something new today!</p>
+                {% if start_activity %}
+                <a href="{{ url_for('learning.play_activity', activity_id=start_activity.id) }}"
+                   class="start-learning-btn">
+                    Start {{ start_activity.title }}
+                </a>
+                {% endif %}
             </div>
 
-            <div class="welcome-mascot">🧸</div>
+            <div class="welcome-mascot" aria-hidden="true">🧸</div>
         </section>
 
-        <section class="activities-section">
+        <section class="activities-section" id="my-activities">
             <h2>🎨 My Learning Activities</h2>
             <p>Choose an activity to start learning!</p>
 
+            {% if activities %}
             <div class="activity-grid">
-
-                <div class="activity-card matching-card">
-                    <div class="activity-icon">🧩</div>
-                    <h3>Picture Matching</h3>
-                    <p>Match pictures that look the same.</p>
-                    <button type="button" disabled>
-                        Coming Soon!
-                    </button>
+                {% for activity in activities %}
+                {% set stats = summary.activity_stats.get(activity.id) %}
+                {% set is_assigned = activity.id in summary.assigned_activity_ids %}
+                {% if activity.id == 'picture_matching' %}
+                    {% set card_class = 'matching-card' %}
+                    {% set card_emoji = '🧩' %}
+                {% elif activity.id == 'number_counting' %}
+                    {% set card_class = 'counting-card' %}
+                    {% set card_emoji = '🔢' %}
+                {% else %}
+                    {% set card_class = '' %}
+                    {% set card_emoji = '📘' %}
+                {% endif %}
+                <div class="activity-card {{ card_class }}">
+                    <div class="activity-icon" aria-hidden="true">{{ card_emoji }}</div>
+                    <div class="activity-card-tags">
+                        {% if is_assigned %}
+                        <span class="activity-status-tag is-assigned">Assigned by Teacher</span>
+                        {% endif %}
+                        {% if stats %}
+                        <span class="activity-status-tag is-done">Best {{ stats.best_stars }}/3 ⭐</span>
+                        {% else %}
+                        <span class="activity-status-tag is-rounds">{{ activity.round_count }} rounds</span>
+                        {% endif %}
+                    </div>
+                    <h3>{{ activity.title }}</h3>
+                    <p>{{ activity.description }}</p>
+                    <a href="{{ url_for('learning.play_activity', activity_id=activity.id) }}"
+                       class="play-activity-btn">
+                        Play {{ activity.title }}
+                    </a>
                 </div>
-
-                <div class="activity-card counting-card">
-                    <div class="activity-icon">🔢</div>
-                    <h3>Number Counting</h3>
-                    <p>Let's count colourful objects together.</p>
-                    <button type="button" disabled>
-                        Coming Soon!
-                    </button>
-                </div>
-
+                {% endfor %}
             </div>
+            {% else %}
+            <p>No activities are available right now. Please ask your teacher for help.</p>
+            {% endif %}
         </section>
 
-        <section class="progress-card">
+        <section class="progress-card" id="my-rewards">
             <h2>⭐ My Learning Progress</h2>
             <p>You're doing a great job! Keep learning and growing!</p>
 
             <div class="progress-info">
                 <div>
                     <span>Activities Completed</span>
-                    <strong>0</strong>
+                    <strong id="completed-count">{{ summary.completed_count }}</strong>
                 </div>
 
                 <div>
                     <span>Stars Earned</span>
-                    <strong>0 ⭐</strong>
+                    <strong id="total-stars">{{ summary.total_stars }} ⭐</strong>
                 </div>
             </div>
+
+            <div class="rewards-extra">
+                <h3>🏅 My Badges</h3>
+                {% if summary.badges %}
+                <ul class="rewards-badges" aria-label="Earned badges">
+                    {% for badge in summary.badges %}
+                    <li class="rewards-badge-item">
+                        <strong>{{ badge.title }}</strong>
+                        <span>{{ badge.description }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="rewards-empty-note">Finish an activity to earn your first star and badge.</p>
+                {% endif %}
+            </div>
+
+            {% if summary.recent_results %}
+            <div class="rewards-extra">
+                <h3>🕒 Recent Activity</h3>
+                <ul class="rewards-recent" aria-label="Recent completed activities">
+                    {% for row in summary.recent_results %}
+                    <li class="rewards-recent-row">
+                        <div class="rewards-recent-title">
+                            <strong>{{ row.activity_title }}</strong>
+                            <span>{{ row.completed_at }}</span>
+                        </div>
+                        <div class="rewards-recent-meta">
+                            <span>Score {{ row.score }}/{{ row.max_score }}</span>
+                            <strong>{{ row.stars_earned }} ⭐</strong>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
         </section>
 
         <footer class="dashboard-footer">
@@ -84,6 +153,7 @@
         </footer>
 
     </main>
-<script src="{{ url_for('static', filename='accessibility.js') }}"></script>
+    <script src="{{ url_for('static', filename='accessibility.js') }}"></script>
+    <script src="{{ url_for('static', filename='learning.js') }}"></script>
 </body>
 </html>
