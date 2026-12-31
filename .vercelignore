@@ -1,0 +1,15 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+database/*.db
+tests/
+docs/
+graphify-out/
+.impeccable/
+*.md
+start_smartlearn.bat
+seed_demo.py
+create_admin.py

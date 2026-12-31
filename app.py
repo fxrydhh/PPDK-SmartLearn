@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from collections import Counter
 from contextlib import closing
@@ -10,7 +11,7 @@ from access_settings import (
     get_students_learning_summary,
     MODES,
 )
-from database.db import get_db_connection
+from database.db import get_db_connection, is_turso_enabled
 from dashboards.assignment_service import create_assignment_table, get_teacher_assignments
 from learning.activity_manager import create_content_table, catalogue
 from progress_tracker.routes import progress
@@ -52,29 +53,45 @@ from authentication.auth import (
 )
 from authentication.tab_session import current_or_new_tab_id, register_tab_sessions
 
-app = Flask(__name__)
-app.secret_key = "ppdk-smartlearn-development-key-change-later"
-register_tab_sessions(app)
+def configure_app(flask_app):
+    on_vercel = bool(os.environ.get("VERCEL"))
+    secret = os.environ.get("FLASK_SECRET_KEY", "").strip()
+    if on_vercel and not secret:
+        raise RuntimeError("FLASK_SECRET_KEY must be set when running on Vercel.")
+    if on_vercel and not is_turso_enabled():
+        raise RuntimeError("TURSO_DATABASE_URL and TURSO_AUTH_TOKEN must be set when running on Vercel.")
+    flask_app.secret_key = secret or "ppdk-smartlearn-development-key-change-later"
+    flask_app.config["SESSION_COOKIE_HTTPONLY"] = True
+    flask_app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    if on_vercel:
+        flask_app.config["SESSION_COOKIE_SECURE"] = True
+    return on_vercel
 
-# Create database table
-create_users_table()
-create_accessibility_preferences_table()
-ensure_speech_rate_column()
-create_audit_logs_table()
-create_user_profiles_table()
-create_classroom_table()
-create_progress_table()
-with closing(get_db_connection()) as db, db:
-    create_assignment_table(db)
-    create_content_table(db)
-    ensure_access_tables(db)
+
+def init_database():
+    create_users_table()
+    create_accessibility_preferences_table()
+    ensure_speech_rate_column()
+    create_audit_logs_table()
+    create_user_profiles_table()
+    create_classroom_table()
+    create_progress_table()
+    with closing(get_db_connection()) as db, db:
+        create_assignment_table(db)
+        create_content_table(db)
+        ensure_access_tables(db)
+    ensure_child_accessibility_preferences()
+
+
+app = Flask(__name__)
+_on_vercel = configure_app(app)
+register_tab_sessions(app)
+if not _on_vercel:
+    init_database()
 app.register_blueprint(progress)
 app.register_blueprint(classroom)
 app.register_blueprint(learning_bp)
 app.register_blueprint(access)
-
-# Ensure existing child accounts have default preferences
-ensure_child_accessibility_preferences()
 
 @app.route("/")
 def home():

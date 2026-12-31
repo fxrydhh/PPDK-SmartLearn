@@ -256,3 +256,50 @@ class TursoAdapterTests(unittest.TestCase):
                 self.assertEqual(second["created_users"], 0)
                 self.assertEqual(second["created_links"], 0)
                 self.assertIsNotNone(authenticate_user("admin", "TestPass123!"))
+
+
+class VercelConfigTests(unittest.TestCase):
+    def test_vercel_requires_secret_key(self):
+        from flask import Flask
+        from app import configure_app
+
+        with patch.dict(os.environ, {"VERCEL": "1", "FLASK_SECRET_KEY": ""}, clear=False):
+            with self.assertRaises(RuntimeError) as ctx:
+                configure_app(Flask(__name__))
+            self.assertIn("FLASK_SECRET_KEY", str(ctx.exception))
+
+    def test_vercel_requires_turso_credentials(self):
+        from flask import Flask
+        from app import configure_app
+
+        env = {
+            "VERCEL": "1",
+            "FLASK_SECRET_KEY": "prod-secret",
+            "TURSO_DATABASE_URL": "",
+            "TURSO_AUTH_TOKEN": "",
+        }
+        with patch.dict(os.environ, env, clear=False):
+            with self.assertRaises(RuntimeError) as ctx:
+                configure_app(Flask(__name__))
+            self.assertIn("TURSO_DATABASE_URL", str(ctx.exception))
+
+    def test_vercel_sets_secure_cookie_and_secret(self):
+        from flask import Flask
+        from app import configure_app
+
+        env = {
+            "VERCEL": "1",
+            "FLASK_SECRET_KEY": "prod-secret",
+            "TURSO_DATABASE_URL": "libsql://prod.turso.io",
+            "TURSO_AUTH_TOKEN": "prod-token",
+        }
+        flask_app = Flask(__name__)
+        with (
+            patch.dict(os.environ, env, clear=False),
+            patch.object(db, "DATABASE_PATH", db._DEFAULT_DATABASE_PATH),
+        ):
+            self.assertTrue(configure_app(flask_app))
+        self.assertEqual(flask_app.secret_key, "prod-secret")
+        self.assertTrue(flask_app.config["SESSION_COOKIE_SECURE"])
+        self.assertTrue(flask_app.config["SESSION_COOKIE_HTTPONLY"])
+        self.assertEqual(flask_app.config["SESSION_COOKIE_SAMESITE"], "Lax")
