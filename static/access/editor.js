@@ -2,23 +2,34 @@
     const el = id => document.getElementById(id);
     const _tabId = new URLSearchParams(location.search).get("tab");
     const _withTab = url => _tabId ? `${url}${url.includes("?") ? "&" : "?"}tab=${encodeURIComponent(_tabId)}` : url;
-    const {info, groups, token} = JSON.parse(el("config").textContent);
+    const {info, groups, token, backUrl, isTeacherSelf} = JSON.parse(el("config").textContent);
     const fields = Object.assign({}, ...Object.values(groups));
-    const presets = [
-        ["Aa", "Reading Support", "Larger text and wider spacing", {font_size:"large", spacing:"wide", lines:"1.5", speech_enabled:1}],
-        ["\u25d0", "High Visibility", "Ivory on navy with bold text", {contrast:1, buttons:"large", bold:1}],
-        ["Ab", "Dyslexia Support", "OpenDyslexic on warm paper", {font_style:"OpenDyslexic", theme:"warm paper", spacing:"wide", lines:"1.5"}],
-        ["\u25ce", "Focus Mode", "Less detail, one step at a time", {focus:1, simplified_layout:1, steps:1}],
-        ["\u266b", "Audio Support", "Read instructions and results on request", {instructions:1, speech_enabled:1, feedback:1, speech_rate:.75, volume:75}],
-        ["+", "Easy Touch", "Bigger buttons with more space", {buttons:"extra large", gap:"wide", method:"tap", guard:1}]
-    ];
+    const presets = isTeacherSelf
+        ? [
+            ["Aa", "Reading Support", "Larger text, wide spacing, and reading bar", {font_size:"large", spacing:"wide", lines:"1.5", speech_enabled:1, hover_reading:1}],
+            ["\u25d0", "High Visibility", "Ivory on navy with bold text", {contrast:1, buttons:"large", bold:1}],
+            ["Ab", "Dyslexia Support", "OpenDyslexic on warm paper", {font_style:"OpenDyslexic", theme:"warm paper", spacing:"wide", lines:"1.5"}],
+            ["\u25ce", "Calm & Simple", "Less decoration and reduced motion", {motion:1, simplified_layout:1, theme:"warm paper"}],
+            ["+", "Larger Controls", "Bigger buttons with extra spacing", {buttons:"extra large", gap:"wide", font_size:"large"}]
+        ]
+        : [
+            ["Aa", "Reading Support", "Larger text and wider spacing", {font_size:"large", spacing:"wide", lines:"1.5", speech_enabled:1, hover_reading:1}],
+            ["\u25d0", "High Visibility", "Ivory on navy with bold text", {contrast:1, buttons:"large", bold:1}],
+            ["Ab", "Dyslexia Support", "OpenDyslexic on warm paper", {font_style:"OpenDyslexic", theme:"warm paper", spacing:"wide", lines:"1.5"}],
+            ["\u25ce", "Focus Mode", "Less detail, one step at a time", {focus:1, simplified_layout:1, steps:1}],
+            ["\u266b", "Audio Support", "Read instructions and results on request", {instructions:1, speech_enabled:1, hover_reading:1, feedback:1, speech_rate:.75, volume:75}],
+            ["+", "Easy Touch", "Bigger buttons with more space", {buttons:"extra large", gap:"wide", method:"tap", guard:1}]
+        ];
     let draft = {...info.values};
     const size = new URLSearchParams(location.search).get("size");
     if (fields.font_size[1].includes(size)) draft.font_size = size;
     let dispose = () => {};
     let busy = false;
-    let answerCount = info.choices;
+    let answerCount = info.choices ?? 3;
+    let activityDifficulty = info.difficulty || "standard";
+    let activityDuration = info.duration || "standard";
     const choices = () => answerCount;
+    const formatWord = value => value ? value.charAt(0).toUpperCase() + value.slice(1) : "";
     // Replay presets in selection order so removing one preserves overlapping choices.
     let base = {...draft}, layers = [];
     function matches(values) {
@@ -32,7 +43,7 @@
     });
     const history = [];
     function remember(){
-        history.push(structuredClone({base, layers, values:draft, count:answerCount}));
+        history.push(structuredClone({base, layers, values:draft, count:answerCount, difficulty:activityDifficulty, duration:activityDuration}));
         if (history.length > 50) history.shift();
     }
     function updateColours(){
@@ -88,15 +99,17 @@
     function sample() {
         dispose();
         dispose = () => {};
-        home.hidden = screen !== "home";
-        el("sample").hidden = !home.hidden;
+        home.hidden = !isTeacherSelf && screen !== "home";
+        if (el("sample")) el("sample").hidden = !home.hidden;
         for (const button of screens) button.setAttribute("aria-pressed", String(button.dataset.screen === screen));
-        if (home.hidden) {
+        if (home.hidden && el("sample")) {
             dispose = SmartAccess.practice(el("sample"), draft, choices());
         } else {
             SmartAccess.apply(home, draft);
-            const changed = draft.focus !== info.values.focus || draft.calm !== info.values.calm;
-            home.dataset.mode = changed ? (draft.focus ? "focus" : draft.calm ? "calm" : "default") : info.mode;
+            if (!isTeacherSelf) {
+                const changed = draft.focus !== info.values.focus || draft.calm !== info.values.calm;
+                home.dataset.mode = changed ? (draft.focus ? "focus" : draft.calm ? "calm" : "default") : info.mode;
+            }
             home.dataset.font = draft.font_style;
         }
     }
@@ -108,11 +121,13 @@
         preview.scrollTop = 0;
     }
     for (const button of screens) button.onclick = () => changeScreen(button.dataset.screen);
-    el("try-counting").onclick = () => {
-        changeScreen("practice");
-        screens[1].focus();
-    };
-    if (document.body.dataset.personal === "yes") {
+    if (el("try-counting")) {
+        el("try-counting").onclick = () => {
+            changeScreen("practice");
+            screens[1]?.focus();
+        };
+    }
+    if (!isTeacherSelf && document.body.dataset.personal === "yes" && el("preview-stats")) {
         fetch(_withTab("/api/child/progress"), {cache:"no-store"}).then(response => {
             if (response.ok) return response.json();
         }).then(summary => {
@@ -125,6 +140,8 @@
         updateColours();
         el("undo").disabled = !history.length;
         if (el("choices")) el("choices").value = answerCount;
+        if (el("difficulty")) el("difficulty").value = activityDifficulty;
+        if (el("duration")) el("duration").value = activityDuration;
         PageReader.configure(draft);
         const presetButtons = el("presets").children;
         presets.forEach(([, label, , values], i) => {
@@ -177,6 +194,22 @@
             sync();
         };
     }
+    if (el("difficulty")) {
+        el("difficulty").value = activityDifficulty;
+        el("difficulty").onchange = () => {
+            remember();
+            activityDifficulty = el("difficulty").value;
+            sync();
+        };
+    }
+    if (el("duration")) {
+        el("duration").value = activityDuration;
+        el("duration").onchange = () => {
+            remember();
+            activityDuration = el("duration").value;
+            sync();
+        };
+    }
     for (const [key, [, options]] of Object.entries(fields)) {
         const input = el(key);
         if (key === "volume") {
@@ -203,6 +236,8 @@
         base = last.base;
         layers = last.layers;
         answerCount = last.count;
+        activityDifficulty = last.difficulty || "standard";
+        activityDuration = last.duration || "standard";
         sync();
         el("notice").textContent = "Last change undone.";
     };
@@ -212,6 +247,8 @@
         base = {...draft};
         layers = [];
         if (el("choices")) answerCount = 3;
+        if (el("difficulty")) activityDifficulty = "standard";
+        if (el("duration")) activityDuration = "standard";
         sync();
         el("notice").textContent = "Defaults loaded for preview.";
     };
@@ -244,17 +281,23 @@
                 : Array.from(el(key).options).find(option => option.value === String(value))?.textContent || value;
             if(draft[key] !== info.values[key]) add(name + " · " + format(info.values[key]) + " → " + format(draft[key]));
         }
-        if(choices() !== info.choices) add("Answer choices · " + info.choices + " → " + choices());
+        if(el("choices") && choices() !== info.choices) add("Answer choices · " + info.choices + " → " + choices());
+        if(el("difficulty") && activityDifficulty !== (info.difficulty || "standard"))
+            add("Learning activity difficulty · " + formatWord(info.difficulty || "standard") + " → " + formatWord(activityDifficulty));
+        if(el("duration") && activityDuration !== (info.duration || "standard"))
+            add("Learning activity duration · " + formatWord(info.duration || "standard") + " → " + formatWord(activityDuration));
         if(!list.children.length) add("No settings changed.");
     }
     el("next").onclick = () => review(true);
     el("back").onclick = () => review(false);
-    el("cancel").onclick = () => location.assign(_withTab("/dashboard"));
+    el("cancel").onclick = () => location.assign(_withTab(backUrl || "/dashboard"));
     el("confirm").onclick = async () => {
         if (busy || el("review").hidden) return;
         busy = true;
         const payload = {values:draft};
         if(el("choices")) payload.choices = choices();
+        if(el("difficulty")) payload.difficulty = activityDifficulty;
+        if(el("duration")) payload.duration = activityDuration;
         const buttons = document.querySelectorAll("footer button");
         buttons.forEach(button => button.disabled = true);
         el("notice").textContent = "Saving…";
@@ -264,7 +307,7 @@
                 body:JSON.stringify(payload), signal:AbortSignal.timeout?.(15000)
             });
             if (!response.ok || !(await response.json()).saved) throw Error();
-            location.replace(_withTab("/dashboard"));
+            location.replace(_withTab(backUrl || "/dashboard"));
         } catch {
             el("notice").textContent = "Save could not be confirmed. Check your connection and try again.";
             busy = false;

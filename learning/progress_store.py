@@ -1,9 +1,11 @@
 """Adapt tracker history to the learning player and rewards dashboard."""
 from contextlib import closing
 
+from access_settings import get_student_learning_preferences
 from database.db import get_db_connection
 from progress_tracker import services
-from .activity_manager import catalogue, get_activity, is_assignable
+from . import picture_matching
+from .activity_manager import catalogue, get_activity, is_assignable, round_count_for_duration
 
 
 def calculate_stars(score, max_score, attempts):
@@ -88,7 +90,13 @@ def record_activity_result(
 
     if max(attempts, correct_count, incorrect_count) >= 2**63:
         raise ValueError("Result too large.")
-    if (max_score != get_activity(activity_id)["round_count"] or
+    activity = get_activity(activity_id)
+    prefs = get_student_learning_preferences(child_id)
+    max_rounds = 9 if activity["base"] == "number_counting" else len(picture_matching.ITEMS)
+    expected_rounds = round_count_for_duration(
+        activity["round_count"], prefs["duration"], max_rounds=max_rounds
+    )
+    if (max_score != expected_rounds or
             correct_count != max_score or attempts != correct_count + incorrect_count or
             incorrect_count < max_score - score):
         raise ValueError("Inconsistent activity result.")

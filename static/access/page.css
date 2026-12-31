@@ -195,3 +195,58 @@ body.custom .access-reading-highlight, .settings .access-reading-highlight {
 ::highlight(spoken-word) { background: #213e62; color: #fff6e1; }
 
 #shortcuts dt.access-reading-highlight + dd { text-decoration: underline; font-weight: bold; }
+
+/* Unified teacher & reader accessibility overrides */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+    z-index: 1000;
+    padding: 12px 18px;
+    border-radius: 12px;
+    background: #5945ac;
+    color: #ffffff;
+    font-weight: bold;
+    text-decoration: none;
+}
+.skip-link:focus { left: 12px; outline: 3px solid #1959ad; outline-offset: 2px; }
+
+#toggle-hover-reading[aria-pressed="true"] {
+    background: #5945ac !important;
+    color: #ffffff !important;
+    border-color: #5945ac !important;
+}
+
+body.teacher-dashboard.custom.themed :is(
+    .teacher-panel, .student-profile, .teacher-stat-card, .teacher-report-card,
+    .teacher-section-nav a, .teacher-table, .teacher-table td, .teacher-table tbody tr:nth-child(even),
+    .role-badge, .student-status, .activity-status-tag, .add-student-help p,
+    .teacher-progress-track, .teacher-secondary-link, .student-avatar, .teacher-view-button
+) {
+    background: var(--paper) !important;
+    color: var(--ink) !important;
+    border-color: var(--ink) !important;
+}
+body.teacher-dashboard.custom.themed :is(.teacher-table th, .teacher-progress-fill, .teacher-action-button) {
+    background: var(--ink) !important;
+    color: var(--paper) !important;
+    border-color: var(--ink) !important;
+}
+body.teacher-dashboard.custom.themed :is(input, select, textarea) {
+    background: var(--paper) !important;
+    color: var(--ink) !important;
+    border: 2px solid var(--ink) !important;
+}
+body.teacher-dashboard.custom.simple :is(.teacher-stat-icon, .student-avatar, .scene),
+body.teacher-dashboard.custom.focus :is(.teacher-stat-icon, .student-avatar, .scene, .teacher-footer) {
+    display: none !important;
+}
+body.teacher-dashboard.custom.large-text .teacher-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 780px) {
+    body.teacher-dashboard.custom.large-text .teacher-stats-grid,
+    body.teacher-dashboard.custom.large-text .teacher-assign-form {
+        grid-template-columns: 1fr;
+    }
+}

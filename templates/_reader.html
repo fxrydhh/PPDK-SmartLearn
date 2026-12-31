@@ -1,13 +1,14 @@
 {% include '_colour_filters.html' %}
 <nav class="access-tools reader-tools" hidden aria-label="Reading controls">
-    <button id="read-page" aria-keyshortcuts="Alt+R">Start reading</button>
-    <button id="previous-line" hidden>Previous line</button>
-    <button id="repeat-line" hidden>Repeat line</button>
-    <button id="next-line" hidden>Next line</button>
-    <button id="pause-reading" hidden>Pause reading</button>
-    <button id="stop-reading" hidden>Stop reading</button>
+    <button type="button" id="read-page" aria-keyshortcuts="Alt+R">Start reading</button>
+    <button type="button" id="previous-line" hidden>Previous line</button>
+    <button type="button" id="repeat-line" hidden>Repeat line</button>
+    <button type="button" id="next-line" hidden>Next line</button>
+    <button type="button" id="pause-reading" hidden>Pause reading</button>
+    <button type="button" id="stop-reading" hidden>Stop reading</button>
+    <button type="button" id="toggle-hover-reading" aria-pressed="true">Hover read: On</button>
     <output id="reading-progress" aria-live="off"></output>
-    <span class="reader-hint">One line at a time. Use &uarr; and &darr; to move. Press Enter to use the current control.</span>
+    <span class="reader-hint">Hover over a line to hear it, or press Start reading (Alt+R) to move line by line with &uarr; and &darr;.</span>
 </nav>
 <details class="shortcut-list" id="shortcuts"{% if not request.endpoint == 'access.settings' %} hidden{% endif %}>
     <summary>Keyboard shortcuts</summary>

@@ -8,17 +8,26 @@
 <link rel="stylesheet" href="{{ url_for('static',filename='access/settings.css') }}">
 </head>
 {% import '_child_art.html' as art %}
-<body class="settings" data-personal="{{ 'yes' if session.role == 'Child' else 'no' }}">
+<body class="settings" data-personal="{{ 'yes' if session.role == 'Child' or is_teacher_self else 'no' }}" data-access-url="{{ access_url }}">
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <header>
     <strong>{{ art.rainbow() }}SmartLearn</strong>
-    <a href="{{ url_for('dashboard') }}">&larr; Dashboard</a>
+    <a href="{{ back_url }}">&larr; Dashboard</a>
 </header>
-<main>
+<main id="main-content" tabindex="-1">
 {% include '_reader.html' %}
 <div class="eyebrow">{{ name }} &nbsp; / &nbsp; <span id="stage">Step 1 of 2</span></div>
 <h1 tabindex="-1">Accessibility settings</h1>
 <div id="editor">
 <p>Choose a preset. Select it again to remove it. You can also adjust individual settings. Preview changes before saving.</p>
+<div class="scope-banner" role="note">
+    <p>Keyboard navigation and screen reader support are active by default.</p>
+    {% if teacher %}
+    <p>Changes here apply only to <strong>{{ name }}</strong> and do not affect your personal teacher settings.</p>
+    {% elif is_teacher_self %}
+    <p>These settings apply only to your teacher view and do not affect any student's interface.</p>
+    {% endif %}
+</div>
 <a class="preview-jump" href="#live-preview">Jump to live preview &darr;</a>
 <div id="presets" role="group" aria-label="Accessibility presets"></div>
 <div class="layout">
@@ -46,7 +55,7 @@
 {% elif key == 'speech_enabled' %}
 <p class="shortcut-help">Press Alt + R to read one line. Use the arrow keys to move. Speech starts only when you ask.</p>
 {% elif key == 'hover_reading' %}
-<p class="shortcut-help">Start reading with Alt + R. Rest the mouse on a line to hear just that line. Arrow keys continue from your last line. Press Esc to stop.</p>
+<p class="shortcut-help">Rest the mouse on any line to hear it while reading controls are enabled. You can toggle hover reading anytime from the reading bar.</p>
 {% elif key == 'contrast' %}
 <p id="colour-note" role="status" hidden>High contrast uses warm ivory on deep navy. Turn it off to see your theme again.</p>
 {% elif key == 'volume' %}
@@ -54,23 +63,39 @@
 <span id="voice-status" role="status"></span>
 {% endif %}
 {% endfor %}
-{% if 'timer' in group %}<p>Keyboard and tap controls are always available. Practice timers allow 30 or 60 seconds.</p>{% endif %}
-{% if 'calm' in group %}<p>Reduce sensory input mutes music and effects and limits movement. Use Calm on the dashboard for a simpler view.</p>{% endif %}
+{% if not is_teacher_self and 'timer' in group %}<p>Keyboard and tap controls are always available. Practice timers allow 30 or 60 seconds.</p>{% endif %}
+{% if not is_teacher_self and 'calm' in group %}<p>Reduce sensory input mutes music and effects and limits movement. Use Calm on the dashboard for a simpler view.</p>{% endif %}
 </details>
 {% endfor %}
-{% if teacher %}<details><summary>Teacher controls</summary>
-<label>Practice answer choices<select id="choices">{% for n in [2,3,4] %}<option>{{n}}</option>{% endfor %}</select></label>
+{% if teacher %}<details open><summary>Student learning preferences</summary>
+<label for="choices">Practice answer choices<select id="choices">{% for n in [2,3,4] %}<option value="{{ n }}">{{ n }}</option>{% endfor %}</select></label>
+<label for="difficulty">Learning activity difficulty<select id="difficulty">
+    <option value="easy">Easy</option>
+    <option value="standard">Standard</option>
+    <option value="challenging">Challenging</option>
+</select></label>
+<label for="duration">Learning activity duration<select id="duration">
+    <option value="short">Short (3 rounds)</option>
+    <option value="standard">Standard (5 rounds)</option>
+    <option value="extended">Extended (7 rounds)</option>
+</select></label>
 </details>{% endif %}
 </div>
 <aside id="live-preview" tabindex="-1" aria-labelledby="sample-title">
     <h2 id="sample-title">Live preview</h2>
+    {% if not is_teacher_self %}
     <div class="preview-picker" role="group" aria-label="Preview screen">
         <button type="button" data-screen="home" aria-pressed="true">Dashboard</button>
         <button type="button" data-screen="practice" aria-pressed="false">Practice</button>
     </div>
+    {% endif %}
     {% include '_settings_preview.html' %}
+    {% if not is_teacher_self %}
     <div id="sample" class="practice" hidden></div>
     <p class="preview-note">Practice here without changing any scores.</p>
+    {% else %}
+    <p class="preview-note">Preview how your teacher view looks and reads with these settings.</p>
+    {% endif %}
     <a class="preview-jump" href="#editor">Back to settings &uarr;</a>
 </aside>
 </div>
@@ -83,15 +108,15 @@
 <footer>
 <div role="status" id="notice"></div>
 <div class="actions">
-<button id="undo" disabled>Undo</button>
-<button id="reset">Reset to defaults</button>
-<button id="back" hidden>← Edit settings</button>
-<button id="cancel">Cancel</button>
-<button id="next" class="primary">Preview changes →</button>
-<button id="confirm" class="primary" hidden>Confirm and save</button>
+<button type="button" id="undo" disabled>Undo</button>
+<button type="button" id="reset">Reset to defaults</button>
+<button type="button" id="back" hidden>← Edit settings</button>
+<button type="button" id="cancel">Cancel</button>
+<button type="button" id="next" class="primary">Preview changes →</button>
+<button type="button" id="confirm" class="primary" hidden>Confirm and save</button>
 </div></footer>
 </main>
-<script id="config" type="application/json">{{ dict(info=info,groups=groups,token=token)|tojson }}</script>
+<script id="config" type="application/json">{{ dict(info=info,groups=groups,token=token,backUrl=back_url,isTeacherSelf=is_teacher_self)|tojson }}</script>
 <script src="{{ url_for('static',filename='access/practice.js') }}"></script>
 <script src="{{ url_for('static',filename='accessibility.js') }}"></script>
 <script src="{{ url_for('static',filename='access/editor.js') }}"></script>

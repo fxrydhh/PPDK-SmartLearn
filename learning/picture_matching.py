@@ -29,17 +29,18 @@ ITEMS = [
 ]
 
 
-def build_rounds(count=5):
-    """Return `count` target-to-choice matching rounds with 4 shuffled options."""
+def build_rounds(count=5, difficulty="standard"):
+    """Return `count` target-to-choice matching rounds with shuffled options."""
     if count < 1 or count > len(ITEMS):
         raise ValueError(f"Round count must be between 1 and {len(ITEMS)}.")
 
+    distractor_count = 2 if difficulty == "easy" else 3
     targets = random.sample(ITEMS, count)
     rounds = []
     for index, target in enumerate(targets, start=1):
         distractors = random.sample(
             [item for item in ITEMS if item["id"] != target["id"]],
-            3,
+            distractor_count,
         )
         choices = [dict(target)] + [dict(item) for item in distractors]
         random.shuffle(choices)

@@ -3,6 +3,7 @@ from uuid import uuid4
 
 from flask import Blueprint, abort, jsonify, render_template, request, session
 
+from access_settings import get_student_learning_preferences
 from dashboards.routes import require_role
 from .activity_manager import build_activity_session, get_activity, is_assignable
 from .progress_store import get_child_dashboard_data, record_activity_result
@@ -24,7 +25,12 @@ def play_activity(activity_id):
     activity = get_activity(activity_id)
     if activity is None:
         abort(404)
-    rounds = build_activity_session(activity_id)
+    prefs = get_student_learning_preferences(session["user_id"])
+    rounds = build_activity_session(
+        activity_id,
+        difficulty=prefs["difficulty"],
+        duration=prefs["duration"],
+    )
     play_id = uuid4().hex
     session["play_" + activity_id] = play_id
     return render_template(
@@ -32,6 +38,8 @@ def play_activity(activity_id):
         play_id=play_id,
         activity=activity,
         rounds=rounds,
+        difficulty=prefs["difficulty"],
+        duration=prefs["duration"],
         username=session.get("username", ""),
     )
 

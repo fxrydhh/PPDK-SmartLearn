@@ -85,9 +85,24 @@ def is_assignable(activity_id):
     return isinstance(activity_id, str) and activity_id in catalogue()
 
 
-def build_activity_session(activity_id):
+def round_count_for_duration(base_count, duration, max_rounds=9):
+    if duration == "short":
+        return max(1, min(3, base_count))
+    if duration == "extended":
+        return min(max_rounds, max(base_count, 7))
+    return base_count
+
+
+def build_activity_session(activity_id, difficulty="standard", duration="standard"):
     activity = catalogue()[activity_id]
-    return _ACTIVITIES[activity["base"]]["build_rounds"](count=activity.get("round_count", 5))
+    base_id = activity["base"]
+    max_rounds = 9 if base_id == "number_counting" else len(picture_matching.ITEMS)
+    count = round_count_for_duration(activity.get("round_count", 5), duration, max_rounds=max_rounds)
+    builder = _ACTIVITIES[base_id]["build_rounds"]
+    try:
+        return builder(count=count, difficulty=difficulty)
+    except TypeError:
+        return builder(count=count)
 
 
 register_activity(picture_matching.ACTIVITY)

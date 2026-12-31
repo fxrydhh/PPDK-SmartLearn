@@ -134,13 +134,15 @@ window.PageReader = (() => {
     const status = document.getElementById("reading-progress");
     const pause = document.getElementById("pause-reading");
     const synth = window.speechSynthesis;
-    let prefs, lines = [], index = 0, voice, paused = false, highlighted;
+    const accessUrl = document.body.dataset.accessUrl || "/accessibility";
+    let prefs, profileToken = null, lines = [], index = 0, voice, paused = false, highlighted;
     const help = document.getElementById("shortcuts");
     const start = document.getElementById("read-page");
     const previous = document.getElementById("previous-line");
     const next = document.getElementById("next-line");
     const repeat = document.getElementById("repeat-line");
     const end = document.getElementById("stop-reading");
+    const hoverToggle = document.getElementById("toggle-hover-reading");
     const settings = document.body.classList.contains("settings");
     let release, done, navigating = false;
     function focusLine(element) {
@@ -170,6 +172,11 @@ window.PageReader = (() => {
         repeat.hidden = end.hidden = !lines.length;
         pause.hidden = !voice;
         start.textContent = lines.length ? "Restart reading" : "Start reading";
+        if (hoverToggle && prefs) {
+            const on = prefs.hover_reading !== 0;
+            hoverToggle.setAttribute("aria-pressed", on ? "true" : "false");
+            hoverToggle.textContent = on ? "Hover read: On" : "Hover read: Off";
+        }
     }
     function finishSpeech() {
         release?.();
@@ -192,10 +199,10 @@ window.PageReader = (() => {
         }
     }
     function readHoverLine(x, y) {
-        if (!navigating || !prefs.hover_reading || !prefs.volume || paused) return;
+        if (!prefs?.speech_enabled || !prefs.hover_reading || !prefs.volume || paused) return;
         const parts = lineAtPointer(x, y);
         const first = parts[0];
-        if (!first) return resetHover();
+        if (!first || first.element.closest(".reader-tools, #shortcuts")) return resetHover();
         if (lastLine?.node === first.node && lastLine.offset === first.offset) return;
         resetHover();
         lastLine = first;
@@ -207,11 +214,13 @@ window.PageReader = (() => {
         }
         // Interrupt speech without moving keyboard focus or the line cursor.
         voice = null;
-        synth.cancel();
+        synth?.cancel();
         finishSpeech();
         clearHighlight();
         updateControls();
-        status.textContent = "Line " + (index + 1) + ". Alt + L repeats this line.";
+        status.textContent = navigating
+            ? "Line " + (index + 1) + ". Alt + L repeats this line."
+            : "Reading hovered line.";
         const current = hoverVoice = new SpeechSynthesisUtterance(text);
         if (prefs.word_highlighting && window.CSS?.highlights && window.Highlight) {
             current.onboundary = event => {
@@ -236,13 +245,17 @@ window.PageReader = (() => {
             if (current !== hoverVoice) return;
             hoverVoice = null;
             clearHighlight();
+            if (!navigating && status.textContent === "Reading hovered line.") {
+                status.textContent = "";
+            }
         };
+        synth.resume();
         synth.speak(current);
     }
     document.addEventListener("pointermove", event => {
-        if (event.pointerType !== "mouse" || !navigating || !prefs.hover_reading) return;
+        if (event.pointerType !== "mouse" || !prefs?.speech_enabled || !prefs.hover_reading) return;
         clearTimeout(hoverTimer);
-        if (!event.buttons) hoverTimer = setTimeout(() => readHoverLine(event.clientX, event.clientY), 300);
+        if (!event.buttons) hoverTimer = setTimeout(() => readHoverLine(event.clientX, event.clientY), 180);
     });
     document.addEventListener("pointerleave", resetHover);
     document.addEventListener("pointerdown", resetHover);
@@ -362,13 +375,47 @@ window.PageReader = (() => {
         if (event.target.matches("details") && event.target !== help) refreshLines();
     }, true);
     new MutationObserver(refreshLines).observe(document.body, {attributes:true, attributeFilter:["data-mode"]});
+    async function persistHoverPreference() {
+        if (settings || !profileToken || !prefs) return;
+        try {
+            const response = await fetch(_withTab(accessUrl), {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-Access-Token": profileToken
+                },
+                body: JSON.stringify({values: prefs}),
+                signal: AbortSignal.timeout?.(8000)
+            });
+            if (!response.ok) throw new Error("Save failed");
+        } catch {
+            status.textContent = "Could not save hover reading setting. Reload to try again.";
+        }
+    }
     start.onclick = () => read();
     end.onclick = () => stop();
     previous.onclick = () => move(-1);
     next.onclick = () => move(1);
     repeat.onclick = () => move(0);
     pause.onclick = togglePause;
+    if (hoverToggle) {
+        hoverToggle.onclick = () => {
+            if (!prefs) return;
+            prefs.hover_reading = prefs.hover_reading ? 0 : 1;
+            if (!prefs.hover_reading) resetHover();
+            updateControls();
+            persistHoverPreference();
+        };
+    }
     window.addEventListener("pagehide", () => stop());
+    window.addEventListener("beforeunload", () => stop());
+    document.addEventListener("click", event => {
+        const link = event.target.closest?.("a[href]");
+        if (!link) return;
+        const href = link.getAttribute("href") || "";
+        if (!href || href.startsWith("#") || link.target === "_blank") return;
+        stop();
+    }, true);
     document.addEventListener("keydown", event => {
         if (!prefs || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
         const key = event.key.toLowerCase();
@@ -393,11 +440,11 @@ window.PageReader = (() => {
             lines[index].element.focus();
         }
         else if (event.target.matches("input,textarea,select,[contenteditable=true]")) return;
-        else if (event.altKey && key === "a" && !settings) location.assign(_withTab("/accessibility"));
+        else if (event.altKey && key === "a" && !settings) location.assign(_withTab(accessUrl));
         else if (event.altKey && ["+", "=", "-"].includes(key) && !settings) {
             const sizes = ["small","medium","large","extra large"];
             const size = sizes[sizes.indexOf(prefs.font_size) + (key === "-" ? -1 : 1)];
-            if (size) location.assign(_withTab("/accessibility?size=" + encodeURIComponent(size)));
+            if (size) location.assign(_withTab(accessUrl + "?size=" + encodeURIComponent(size)));
         } else if (event.altKey || !lines.length) return;
         else if (key === " " && !event.target.matches("button,summary")) togglePause();
         else if (["arrowup","arrowdown","arrowleft","arrowright"].includes(key)) {
@@ -408,7 +455,8 @@ window.PageReader = (() => {
     async function whenIdle() {
         while (done) await done;
     }
-    return {read, stop, whenIdle, configure(values) {
+    return {read, stop, whenIdle, configure(values, token = null) {
+        if (token) profileToken = token;
         resetHover();
         if (navigating && values.volume) {
             prefs = values;
@@ -425,8 +473,9 @@ window.PageReader = (() => {
 })();
 
 const embeddedProfile = document.getElementById("dashboard-profile");
+const _initialAccessUrl = document.body?.dataset.accessUrl || "/accessibility";
 window.accessProfile = embeddedProfile ? Promise.resolve(JSON.parse(embeddedProfile.textContent))
-    : document.body.classList.contains("settings") ? null : fetch(_withTab("/accessibility?format=json"), {
+    : document.body.classList.contains("settings") ? null : fetch(_withTab(_initialAccessUrl + "?format=json"), {
     cache:"no-store", signal:AbortSignal.timeout?.(8000)
 }).then(response => response.ok ? response.json() : null).catch(() => null);
 
@@ -439,7 +488,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         return;
     }
     SmartAccess.apply(document.body, data.values);
-    PageReader.configure(data.values);
+    PageReader.configure(data.values, data.token || null);
     const area = document.getElementById("practice-area");
     if (!area) return;
     let dispose;

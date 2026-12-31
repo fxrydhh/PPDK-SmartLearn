@@ -5,6 +5,7 @@ from contextlib import closing
 
 from werkzeug.security import generate_password_hash
 
+from access_settings import ensure_access_tables
 from dashboards.assignment_service import create_assignment_table
 from dashboards.classroom import create_classroom_table
 from database import db
@@ -39,6 +40,7 @@ def seed_demo(password: str | None = None) -> dict:
     with closing(db.get_db_connection()) as conn, conn:
         create_assignment_table(conn)
         create_content_table(conn)
+        ensure_access_tables(conn)
 
     demo_password = password or os.environ.get("DEMO_SEED_PASSWORD", "123456")
     password_hash = generate_password_hash(demo_password)

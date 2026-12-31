@@ -2,7 +2,14 @@ import sqlite3
 from collections import Counter
 from contextlib import closing
 
-from access_settings import access, dashboard_preferences, MODES
+from access_settings import (
+    access,
+    dashboard_preferences,
+    ensure_access_tables,
+    get_students_learning_summary,
+    teacher_dashboard_preferences,
+    MODES,
+)
 from database.db import get_db_connection
 from dashboards.assignment_service import create_assignment_table, get_teacher_assignments
 from learning.activity_manager import create_content_table, catalogue
@@ -52,6 +59,7 @@ create_progress_table()
 with closing(get_db_connection()) as db, db:
     create_assignment_table(db)
     create_content_table(db)
+    ensure_access_tables(db)
 app.register_blueprint(progress)
 app.register_blueprint(classroom)
 app.register_blueprint(learning_bp)
@@ -180,6 +188,8 @@ def teacher_dashboard():
         children=children, students=students, activities=catalogue(),
         assignments=assignments,
         summaries={key: get_progress_summary(key) for key in students},
+        student_prefs=get_students_learning_summary(list(students.keys())),
+        teacher_prefs=teacher_dashboard_preferences(),
         token=form_token(),
     )
 

@@ -1,33 +1,125 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Progress report · {{ child.username }}</title>
-<style>
-body {font: 1rem/1.6 system-ui; color:#173354; margin:4%; overflow:auto}
-table {border-collapse:collapse; width:100%}
-th,td {padding:.7rem; text-align:left; border-bottom:1px solid #abc}
-th {background:#edf6ff}
-button {padding:.7rem; margin-left:1rem}
-@media print {nav {display:none}}
-</style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Progress report · {{ child.username }} · SmartLearn</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='access/page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/child_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
-<nav><a href="{{ url_for('teacher_dashboard') }}#reports">Back to classroom</a>
-<button onclick="window.print()">Print or save PDF</button></nav>
-<h1>Progress report · {{ child.username }}</h1>
-{% if history %}
-<p>{{ summary.total_submissions }} completions · Average {{ summary.average_score }}% · Best {{ summary.best_score }}% · {{ summary.total_stars }} stars (best per activity)</p>
-<table>
-<thead><tr><th>Activity</th><th>First try</th><th>Score</th><th>Attempts</th><th>Correct / incorrect taps</th><th>Stars</th><th>Completed (UTC)</th></tr></thead>
-<tbody>
-{% for r in history %}
-<tr><td>{{ activities.get(r.activity_id, {}).get('title', r.activity_id) }}</td>
-<td>{{ r.correct_answers }}/{{ r.total_questions }}</td><td>{{ r.score }}%</td><td>{{ r.attempts }}</td>
-<td>{% if r.correct_count is not none %}{{ r.correct_count }} / {{ r.incorrect_count }}{% else %}—{% endif %}</td>
-<td>{{ stars(r.score) }}</td><td>{{ r.completed_at }}</td></tr>
-{% endfor %}
-</tbody></table>
-{% else %}<p>No attempts yet.</p>{% endif %}
-</body></html>
+{% import '_child_art.html' as art %}
+<body class="learning-world teacher-dashboard report-page"
+      data-access-url="{{ url_for('access.teacher_settings') }}"
+      data-spacing="{{ teacher_prefs['values']['spacing'] }}"
+      data-lines="{{ teacher_prefs['values']['lines'] }}"
+      data-font="{{ teacher_prefs['values']['font_style'] }}">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    {{ art.definitions() }}
+
+    <header class="no-print">
+        <nav aria-label="Report navigation">
+            <div class="brand">
+                {{ art.rainbow() }}
+                <div>
+                    <h1>Progress report · {{ child.username }}</h1>
+                    <p class="teacher-subtitle">Student activity history and achievement summary.</p>
+                </div>
+            </div>
+            <div class="controls">
+                <a href="{{ url_for('teacher_dashboard') }}#reports">&larr; Back to classroom</a>
+                <a href="{{ url_for('access.teacher_settings') }}" accesskey="a" id="open-accessibility-btn">{{ art.access() }}Accessibility</a>
+                <button type="button" class="teacher-action-button" onclick="window.print()">Print or save PDF</button>
+            </div>
+        </nav>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+        <div class="no-print">{% include '_reader.html' %}</div>
+
+        <section class="print-only report-print-heading">
+            <h1>Progress report · {{ child.username }}</h1>
+        </section>
+
+        {% if history %}
+        <section class="teacher-section" aria-labelledby="report-summary-heading">
+            <div class="teacher-section-heading">
+                <div>
+                    <h2 id="report-summary-heading">Summary</h2>
+                </div>
+            </div>
+            <div class="teacher-stats-grid">
+                <div class="teacher-stat-card stat-purple">
+                    <div>
+                        <p>Completions</p>
+                        <h3>{{ summary.total_submissions }}</h3>
+                    </div>
+                </div>
+                <div class="teacher-stat-card stat-blue">
+                    <div>
+                        <p>Average score</p>
+                        <h3>Average {{ summary.average_score }}%</h3>
+                    </div>
+                </div>
+                <div class="teacher-stat-card stat-pink">
+                    <div>
+                        <p>Best score</p>
+                        <h3>Best {{ summary.best_score }}%</h3>
+                    </div>
+                </div>
+                <div class="teacher-stat-card stat-yellow">
+                    <div>
+                        <p>Total stars</p>
+                        <h3>{{ summary.total_stars }} stars</h3>
+                        <small>Best per activity</small>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="teacher-panel">
+            <div class="table-scroll-wrap">
+                <table class="teacher-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Activity</th>
+                            <th scope="col">First try</th>
+                            <th scope="col">Score</th>
+                            <th scope="col">Attempts</th>
+                            <th scope="col">Correct / incorrect taps</th>
+                            <th scope="col">Stars</th>
+                            <th scope="col">Completed (UTC)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for r in history %}
+                        <tr>
+                            <td>{{ activities.get(r.activity_id, {}).get('title', r.activity_id) }}</td>
+                            <td>{{ r.correct_answers }}/{{ r.total_questions }}</td>
+                            <td>{{ r.score }}%</td>
+                            <td>{{ r.attempts }}</td>
+                            <td>{% if r.correct_count is not none %}{{ r.correct_count }} / {{ r.incorrect_count }}{% else %}—{% endif %}</td>
+                            <td>{{ stars(r.score) }}</td>
+                            <td>{{ r.completed_at }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% else %}
+        <section class="teacher-panel">
+            <p class="teacher-empty-state">No attempts yet.</p>
+        </section>
+        {% endif %}
+    </main>
+
+    <footer class="teacher-footer no-print">
+        PPDK SmartLearn &middot; Progress Report
+    </footer>
+
+    <script type="application/json" id="dashboard-profile">{{ teacher_prefs|tojson }}</script>
+    <script src="{{ url_for('static', filename='access/practice.js') }}"></script>
+    <script src="{{ url_for('static', filename='accessibility.js') }}"></script>
+</body>
+</html>

@@ -1,271 +1,332 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>SmartLearn - Teacher Dashboard</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='access/page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/child_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
+{% import '_child_art.html' as art %}
+<body class="learning-world teacher-dashboard"
+      data-access-url="{{ url_for('access.teacher_settings') }}"
+      data-spacing="{{ teacher_prefs['values']['spacing'] }}"
+      data-lines="{{ teacher_prefs['values']['lines'] }}"
+      data-font="{{ teacher_prefs['values']['font_style'] }}">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    {{ art.definitions() }}
 
-<body class="teacher-dashboard">
-
-    <div class="teacher-layout">
-
-        <!-- Sidebar -->
-        <aside class="teacher-sidebar">
-
-            <div class="teacher-logo">
-                <div class="teacher-logo-icon">🌈</div>
-                <h2>SmartLearn</h2>
-                <p>Teacher Portal</p>
-            </div>
-
-            <nav class="teacher-nav">
-
-                <a href="#overview" class="active">
-                    🏠 Dashboard
-                </a>
-
-                <a href="#students">
-                    👧 Student Management
-                </a>
-
-                <a href="#activities">
-                    🎨 Learning Activities
-                </a>
-
-                <a href="#progress">
-                    📊 Student Progress
-                </a>
-
-                <a href="#reports">
-                    📄 Reports
-                </a>
-
-            </nav>
-
-            <div class="teacher-sidebar-footer">
-                <div>⭐ Keep inspiring!</div>
-                <div>💗 Happy Learning</div>
-            </div>
-
-        </aside>
-
-
-        <!-- Main Content -->
-        <main class="teacher-main">
-
-            <!-- Header -->
-            <header class="teacher-header">
-
+    <header>
+        <nav aria-label="Teacher navigation">
+            <div class="brand">
+                {{ art.rainbow() }}
                 <div>
-                    <h1>Teacher Dashboard 👩‍🏫</h1>
-                    <p>Let's make learning fun and meaningful!</p>
+                    <h1>Teacher Dashboard</h1>
+                    <p class="teacher-subtitle">{{ session['username'] }} <span class="role-badge">Teacher</span></p>
                 </div>
+            </div>
+            <div class="controls">
+                <a href="{{ url_for('access.teacher_settings') }}"
+                   accesskey="a"
+                   id="open-accessibility-btn">{{ art.access() }}Accessibility</a>
+                <a href="{{ url_for('logout') }}" class="logout">{{ art.logout() }}Log Out</a>
+            </div>
+        </nav>
+    </header>
 
-                <div class="teacher-header-right">
-                    <div class="teacher-profile">
-                        <div class="teacher-avatar">👩‍🏫</div>
-                        <div>
-                            <strong>{{ session['username'] }}</strong>
-                            <small>Teacher</small>
-                        </div>
-                    </div>
+    <main id="main-content" tabindex="-1">
+        {% include '_reader.html' %}
 
-                    <a href="{{ url_for('logout') }}"
-                       class="teacher-logout">
-                        Log Out
-                    </a>
+        <nav class="teacher-section-nav" aria-label="Classroom sections">
+            <a href="#overview">Overview</a>
+            <a href="#students">Students</a>
+            <a href="#activities">Learning Materials</a>
+            <a href="#progress">Progress</a>
+            <a href="#reports">Reports</a>
+        </nav>
+
+        <section class="hero teacher-hero" id="overview">
+            <div>
+                <p>Welcome back, {{ session['username'] }}!</p>
+                <h2>Guide every learner at their own pace.</h2>
+                <div class="teacher-quick-actions">
+                    <a href="#activities" class="teacher-action-button">Assign Activity</a>
+                    <a href="#reports" class="teacher-secondary-link">View Reports</a>
                 </div>
+            </div>
+            {{ art.teddy() }}
+        </section>
 
-            </header>
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+            <p class="message {{ category }}" role="status">{{ message }}</p>
+        {% endfor %}
 
-
-            <!-- Welcome Banner -->
-            <section class="teacher-welcome" id="overview">
-
-                <div class="teacher-welcome-text">
-                    <span>✨ WELCOME BACK!</span>
-                    <h2>Hello, {{ session['username'] }}! 💗</h2>
-                    <p>
-                        Every little step is a big achievement.
-                        Let's help our children learn, play and grow!
-                    </p>
+        <!-- Classroom Overview -->
+        <section class="teacher-section" aria-labelledby="overview-heading">
+            <div class="teacher-section-heading">
+                <div>
+                    <h2 id="overview-heading">Classroom overview</h2>
+                    <p>Live summary of your linked students and learning activity.</p>
                 </div>
+            </div>
 
-                <div class="teacher-welcome-art">
-                    🧸 🌈 ⭐
-                </div>
-
-            </section>
-
-
-            <!-- Overview Cards -->
-            <section class="teacher-section">
-
-                <div class="teacher-section-heading">
-                    <h2>📌 Classroom Overview</h2>
-                    <p>A quick look at your learning classroom.</p>
-                </div>
-
-                <div class="teacher-stats-grid">
-
-                    <div class="teacher-stat-card pink-stat">
-                        <div class="teacher-stat-icon">👧</div>
-                        <div>
-                            <p>Total Students</p>
-                            <h3 aria-label="Total Students: {{ children|length }}">{{ children|length }}</h3>
-                            <small>Linked children</small>
-                        </div>
-                    </div>
-
-                    <div class="teacher-stat-card purple-stat">
-                        <div class="teacher-stat-icon">🎨</div>
-                        <div>
-                            <p>Learning Activities</p>
-                            <h3>{{ activities|length }}</h3>
-                            <small>Available</small>
-                        </div>
-                    </div>
-
-                    <div class="teacher-stat-card blue-stat">
-                        <div class="teacher-stat-icon">✅</div>
-                        <div>
-                            <p>Completed Activities</p>
-                            <h3>{{ summaries.values()|sum(attribute="total_submissions") }}</h3>
-                            <small>All submissions</small>
-                        </div>
-                    </div>
-
-                    <div class="teacher-stat-card yellow-stat">
-                        <div class="teacher-stat-icon">⭐</div>
-                        <div>
-                            <p>Classroom Stars</p>
-                            <h3>{{ summaries.values()|sum(attribute="total_stars") }}</h3>
-                            <small>Best per activity</small>
-                        </div>
-                    </div>
-
-                </div>
-
-            </section>
-
-
-            <!-- Student Management -->
-            <section class="teacher-section" id="students">
-
-                <div class="teacher-section-heading">
+            <div class="teacher-stats-grid">
+                <div class="teacher-stat-card stat-pink">
+                    <div class="teacher-stat-icon" aria-hidden="true">{{ art.clipboard() }}</div>
                     <div>
-                        <h2>👧 Student Management</h2>
-                        <p>Keep track of your little learners.</p>
+                        <p>Total Students</p>
+                        <h3 aria-label="Total Students: {{ children|length }}">{{ children|length }}</h3>
+                        <small>Linked children</small>
                     </div>
+                </div>
+                <div class="teacher-stat-card stat-purple">
+                    <div class="teacher-stat-icon" aria-hidden="true">{{ art.progress() }}</div>
+                    <div>
+                        <p>Learning Activities</p>
+                        <h3>{{ activities|length }}</h3>
+                        <small>Available</small>
+                    </div>
+                </div>
+                <div class="teacher-stat-card stat-blue">
+                    <div class="teacher-stat-icon" aria-hidden="true">{{ art.clipboard() }}</div>
+                    <div>
+                        <p>Completed Activities</p>
+                        <h3>{{ summaries.values()|sum(attribute="total_submissions") }}</h3>
+                        <small>All submissions</small>
+                    </div>
+                </div>
+                <div class="teacher-stat-card stat-yellow">
+                    <div class="teacher-stat-icon" aria-hidden="true">{{ art.star() }}</div>
+                    <div>
+                        <p>Classroom Stars</p>
+                        <h3>{{ summaries.values()|sum(attribute="total_stars") }}</h3>
+                        <small>Best per activity</small>
+                    </div>
+                </div>
+            </div>
+        </section>
 
-                    <details class="add-student-help">
-                        <summary class="teacher-action-button">+ Add Student</summary>
-                        <p>Ask an administrator to link the child to your account under Classroom access.</p>
-                    </details>
+        <!-- Student Management -->
+        <section class="teacher-section" id="students" aria-labelledby="students-heading">
+            <div class="teacher-section-heading">
+                <div>
+                    <h2 id="students-heading">Student management</h2>
+                    <p>Manage classroom goals, individual accessibility profiles, and learning preferences.</p>
                 </div>
 
-                {% for category, message in get_flashed_messages(with_categories=true) %}
-                    <p class="message {{ category }}" role="status">{{ message }}</p>
-                {% endfor %}
-                <div class="teacher-panel">
-                    <div class="teacher-student-list">
-                    {% for child in children %}
+                <details class="add-student-help">
+                    <summary class="teacher-action-button">+ Add Student</summary>
+                    <p>Ask an administrator to link the child to your account under Classroom access.</p>
+                </details>
+            </div>
+
+            <div class="teacher-panel">
+                <div class="teacher-student-list">
+                {% for child in children %}
+                    {% set sp = (student_prefs or {}).get(child.id, {'difficulty': 'standard', 'duration': 'standard', 'choices': 3, 'custom_count': 0}) %}
                     <details class="student-profile">
                         <summary class="teacher-student-row">
-                            <span class="student-avatar {{ loop.cycle('pink', 'blue', 'yellow') }}-avatar" aria-hidden="true">🧒</span>
+                            <span class="student-avatar {{ loop.cycle('pink', 'blue', 'yellow') }}-avatar" aria-hidden="true">{{ child.username[:1]|upper }}</span>
                             <span class="student-details">
                                 <strong>{{ child.username }}</strong>
-                                <small>Student ID: {{ child.id }}</small>
+                                <small>ID: {{ child.id }} &middot; Difficulty: {{ sp.difficulty|capitalize }} &middot; Duration: {{ sp.duration|capitalize }}</small>
                             </span>
                             <span class="student-status">Linked</span>
-                            <span class="teacher-view-button">View</span>
+                            <span class="teacher-view-button">Manage</span>
                         </summary>
-                                <a href="{{ url_for('access.settings', child=child.id) }}">Accessibility settings</a>
-                        <form method="post" action="{{ url_for('classroom.edit_goal') }}">
-                            <input type="hidden" name="token" value="{{ token }}">
-                            <input type="hidden" name="child_id" value="{{ child.id }}">
-                            <label for="goal-{{ child.id }}">Learning goal for your classroom</label>
-                            <input id="goal-{{ child.id }}" name="learning_goal" required
-                                   maxlength="300" value="{{ child.learning_goal }}">
-                            <button class="teacher-action-button">Save goal</button>
-                        </form>
+
+                        <div class="student-profile-body">
+                            <div class="student-meta-row">
+                                <span class="activity-status-tag is-assigned">Difficulty: {{ sp.difficulty|capitalize }}</span>
+                                <span class="activity-status-tag is-rounds">Duration: {{ sp.duration|capitalize }}</span>
+                                <span class="activity-status-tag is-done">Choices: {{ sp.choices }}</span>
+                                {% if sp.custom_count %}
+                                <span class="activity-status-tag is-rounds">{{ sp.custom_count }} custom setting{{ '' if sp.custom_count == 1 else 's' }}</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="student-action-links">
+                                <a class="teacher-secondary-link" href="{{ url_for('access.settings', child=child.id) }}">
+                                    {{ art.access() }}Accessibility &amp; Learning Settings
+                                </a>
+                                <a class="teacher-secondary-link" href="{{ url_for('classroom.report', child_id=child.id) }}">
+                                    Progress Report
+                                </a>
+                            </div>
+
+                            <form class="student-goal-form" method="post" action="{{ url_for('classroom.edit_goal') }}">
+                                <input type="hidden" name="token" value="{{ token }}">
+                                <input type="hidden" name="child_id" value="{{ child.id }}">
+                                <label for="goal-{{ child.id }}">Learning goal for your classroom</label>
+                                <div class="student-goal-row">
+                                    <input id="goal-{{ child.id }}" name="learning_goal" required
+                                           maxlength="300" value="{{ child.learning_goal }}"
+                                           placeholder="Enter a short learning goal">
+                                    <button type="submit" class="teacher-action-button">Save goal</button>
+                                </div>
+                            </form>
+                        </div>
                     </details>
-                    {% else %}
-                        <p>No children are linked to your classroom. Ask an administrator to link a child to your account.</p>
-                    {% endfor %}
-                    </div>
-                </div>
-            </section>
-
-            <!-- Learning Activities -->
-            <section class="teacher-section" id="activities">
-
-                <div class="teacher-section-heading">
-                    <div>
-                        <h2>🎨 Learning Activities</h2>
-                        <p>Choose an activity for a student in your classroom.</p>
-                    </div>
-                </div>
-                {% if children %}
-                <form class="teacher-panel" method="post" action="{{ url_for('classroom.assign') }}">
-                    <input type="hidden" name="token" value="{{ token }}">
-                    <label>Student <select name="child_id" required>
-                        {% for child in children %}<option value="{{ child.id }}">{{ child.username }}</option>{% endfor %}
-                    </select></label>
-                    <label>Activity <select name="activity_id" required>
-                        {% for item in activities.values() %}<option value="{{ item.id }}">{{ item.title }}</option>{% endfor %}
-                    </select></label>
-                    <button class="teacher-action-button">Assign activity</button>
-                </form>
-                {% endif %}
-                <div class="teacher-activity-grid">
-                {% for item in activities.values() %}
-                    <div class="teacher-activity-card activity-blue">
-                        <h3>{{ item.title }}</h3><p>{{ item.description }}</p>
-                        <span>{{ item.round_count }} rounds</span>
-                    </div>
+                {% else %}
+                    <p class="teacher-empty-state">No children are linked to your classroom. Ask an administrator to link a child to your account.</p>
                 {% endfor %}
                 </div>
+            </div>
+        </section>
+
+        <!-- Learning Materials & Assignments -->
+        <section class="teacher-section" id="activities" aria-labelledby="activities-heading">
+            <div class="teacher-section-heading">
+                <div>
+                    <h2 id="activities-heading">Learning materials &amp; assignments</h2>
+                    <p>Browse available activities and assign them to students in your classroom.</p>
+                </div>
+            </div>
+
+            {% if children %}
+            <form class="teacher-panel teacher-assign-form" method="post" action="{{ url_for('classroom.assign') }}">
+                <input type="hidden" name="token" value="{{ token }}">
+                <div class="form-field">
+                    <label for="assign-child-id">Student</label>
+                    <select id="assign-child-id" name="child_id" required>
+                        {% for child in children %}<option value="{{ child.id }}">{{ child.username }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label for="assign-activity-id">Activity</label>
+                    <select id="assign-activity-id" name="activity_id" required>
+                        {% for item in activities.values() %}<option value="{{ item.id }}">{{ item.title }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="form-field form-field-action">
+                    <button type="submit" class="teacher-action-button">Assign activity</button>
+                </div>
+            </form>
+            {% endif %}
+
+            {% set pictures = {'picture_matching': art.picture_matching, 'number_counting': art.number_counting} %}
+            <div class="grid teacher-catalogue-grid">
+            {% for item in activities.values() %}
+                <article data-kind="{{ item.base }}">
+                    <div class="art">{{ pictures.get(item.base, art.book)() }}</div>
+                    <div class="copy">
+                        <small>{{ item.round_count }} rounds (standard)</small>
+                        <h3>{{ item.title }}</h3>
+                        <p>{{ item.description }}</p>
+                    </div>
+                </article>
+            {% endfor %}
+            </div>
+
+            <div class="teacher-panel teacher-history-panel">
                 <h3>Assignment history</h3>
-                {% for a in assignments %}
-                <p>{{ students[a.child_id] }} · {{ activities.get(a.activity_id, {}).get('title', a.activity_id) }} · {{ a.assigned_at }} UTC</p>
-                {% else %}<p>No assignments yet.</p>{% endfor %}
-            </section>
-            <section class="teacher-section" id="progress">
-                <h2>Student progress</h2>
-                <div class="teacher-panel">
-                {% for child in children %}
-                    {% set stats = summaries[child.id] %}
+                {% if assignments %}
+                <div class="table-scroll-wrap">
+                    <table class="teacher-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Student</th>
+                                <th scope="col">Activity</th>
+                                <th scope="col">Assigned (UTC)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for a in assignments %}
+                            <tr>
+                                <td>{{ students[a.child_id] }}</td>
+                                <td>{{ activities.get(a.activity_id, {}).get('title', a.activity_id) }}</td>
+                                <td>{{ a.assigned_at }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="teacher-empty-state">No assignments yet.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Student Progress -->
+        <section class="teacher-section" id="progress" aria-labelledby="progress-heading">
+            <div class="teacher-section-heading">
+                <div>
+                    <h2 id="progress-heading">Student progress</h2>
+                    <p>Track completion counts, average scores, and stars earned.</p>
+                </div>
+            </div>
+
+            <div class="teacher-panel">
+            {% for child in children %}
+                {% set stats = summaries[child.id] %}
+                <div class="teacher-progress-row">
                     <div class="teacher-progress-heading">
                         <strong>{{ child.username }}</strong>
                         {% if stats.total_submissions %}
-                        <span>Average {{ stats.average_score }}% · Best {{ stats.best_score }}% · {{ stats.total_stars }} stars</span>
-                        {% else %}<span>No attempts yet</span>{% endif %}
+                        <span>Average {{ stats.average_score }}% &middot; Best {{ stats.best_score }}% &middot; {{ stats.total_stars }} stars</span>
+                        {% else %}
+                        <span>No attempts yet</span>
+                        {% endif %}
                     </div>
-                {% else %}<p>Link a child to view progress.</p>{% endfor %}
+                    {% if stats.total_submissions %}
+                    <div class="teacher-progress-track"
+                         role="progressbar"
+                         aria-label="{{ child.username }} average score"
+                         aria-valuenow="{{ stats.average_score }}"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+                        <div class="teacher-progress-fill" style="width: {{ stats.average_score }}%"></div>
+                    </div>
+                    {% endif %}
                 </div>
-            </section>
-            <section class="teacher-section" id="reports">
-                <h2>Reports &amp; achievements</h2>
-                {% for child in children %}
-                <p><a href="{{ url_for('classroom.report', child_id=child.id) }}">Generate progress report for {{ child.username }}</a></p>
-                {% else %}<p>No linked students.</p>{% endfor %}
-            </section>
+            {% else %}
+                <p class="teacher-empty-state">Link a child to view progress.</p>
+            {% endfor %}
+            </div>
+        </section>
 
-            <!-- Footer -->
-            <footer class="teacher-footer">
-                Made with 💗 for little learners | PPDK SmartLearn
-                <div>🌈 Learn, Play & Grow Together! ⭐</div>
-            </footer>
+        <!-- Reports -->
+        <section class="teacher-section" id="reports" aria-labelledby="reports-heading">
+            <div class="teacher-section-heading">
+                <div>
+                    <h2 id="reports-heading">Reports &amp; achievements</h2>
+                    <p>Open printable progress reports for any linked student.</p>
+                </div>
+            </div>
 
-        </main>
+            <div class="teacher-report-grid">
+            {% for child in children %}
+                {% set stats = summaries[child.id] %}
+                <div class="teacher-report-card">
+                    <div class="teacher-stat-icon" aria-hidden="true">{{ art.clipboard() }}</div>
+                    <div class="teacher-report-copy">
+                        <h3>{{ child.username }}</h3>
+                        <p>
+                            {% if stats.total_submissions %}
+                            {{ stats.total_submissions }} completion{{ '' if stats.total_submissions == 1 else 's' }} &middot; {{ stats.total_stars }} star{{ '' if stats.total_stars == 1 else 's' }}
+                            {% else %}
+                            No attempts recorded yet
+                            {% endif %}
+                        </p>
+                    </div>
+                    <a class="teacher-secondary-link" href="{{ url_for('classroom.report', child_id=child.id) }}">
+                        Generate progress report for {{ child.username }}
+                    </a>
+                </div>
+            {% else %}
+                <p class="teacher-empty-state">No linked students.</p>
+            {% endfor %}
+            </div>
+        </section>
+    </main>
 
-    </div>
+    <footer class="teacher-footer">
+        PPDK SmartLearn &middot; Teacher Portal
+    </footer>
 
+    <script type="application/json" id="dashboard-profile">{{ teacher_prefs|tojson }}</script>
+    <script src="{{ url_for('static', filename='access/practice.js') }}"></script>
+    <script src="{{ url_for('static', filename='accessibility.js') }}"></script>
 </body>
 </html>
