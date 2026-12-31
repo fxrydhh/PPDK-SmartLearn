@@ -1,16 +1,3 @@
-@font-face {
-    font-family: Nunito;
-    src: url("../fonts/Nunito.woff2") format("woff2");
-    font-weight: 200 1000;
-    font-display: swap;
-}
-@font-face {
-    font-family: Fredoka;
-    src: url("../fonts/Fredoka.woff2") format("woff2");
-    font-weight: 300 700;
-    font-display: swap;
-}
-
 body.learning-world {
     --title: #483778;
     --purple: #6854b5;
@@ -24,20 +11,20 @@ body.learning-world {
     min-height: 100vh;
     font: 600 18px/1.45 Nunito, sans-serif;
     color: var(--copy);
-    background: linear-gradient(120deg,#fff5f7,#eef8ff,#f6efff);
+    background: var(--page-background);
     overflow-wrap: anywhere;
 }
 .learning-world *, .learning-world *::before { box-sizing: border-box; min-width: 0; }
 .learning-world [hidden] { display: none !important; }
 .learning-world .definitions { position: absolute; }
 .learning-world :is(h1,h2,h3,p,ul) { margin: 0; }
-.learning-world:not([data-font="default"]) { --heading: var(--face); }
+.learning-world[data-font]:not([data-font="default"]) { --heading: var(--face); }
 .learning-world :is(h1,h2,h3) {
     color: var(--title);
     font: 560 1.667em/1.16 var(--heading);
 }
 .learning-world header { background: var(--surface); border-bottom: 1px solid var(--border); }
-.learning-world :is(header nav,main) { max-width: 1184px; width: 91%; margin: auto; }
+.learning-world :is(header nav,main) { max-width: var(--page-width); width: 91%; margin: auto; }
 .learning-world :is(header nav,.brand,.controls,.heading,.stats,.metric,.progress,.modes) {
     display: flex;
     align-items: center;
@@ -83,7 +70,7 @@ body.learning-world :is(button,a,summary):focus-visible {
     align-items: center;
     padding: 20px 4%;
 }
-.learning-world .hero div { max-width: 67%; }
+.learning-world .hero > div { max-width: 67%; }
 .learning-world[data-spacing="default"] .hero h2 { letter-spacing: -.015em; }
 .learning-world .hero h2 { font-size: clamp(1.333em,3vw,2.222em); font-weight: 570; }
 .learning-world .hero p { margin: 0 0 7px; color: #584975; }
@@ -161,11 +148,12 @@ body.learning-world.custom .hero p { font-size: 1.22em !important; }
 /* Quick views only change the dashboard. The saved reading and colour settings still apply. */
 .learning-world[data-mode="calm"] { background: #f1f4fa; }
 .learning-world[data-mode="calm"] .hero { background: #e8e6f5; min-height: 144px; }
-.learning-world[data-mode="calm"] .scene { width: 26%; }
+.learning-world:is([data-mode="calm"],.teacher-dashboard) .scene { width: 26%; }
 .learning-world[data-mode="calm"] :is(.art,.scene) { filter: saturate(.55); }
-.learning-world[data-mode="calm"] :is(.progress svg,.brand svg),
-.learning-world[data-mode="focus"] :is(#my-rewards,.brand svg,.scene,.hero p),
-.learning-world.simple :is(.scene,.brand svg,.progress svg) { display: none; }
+.learning-world[data-mode="calm"] :is(.progress svg),
+.learning-world[data-mode="focus"] :is(#my-rewards,.scene),
+.learning-world[data-mode="focus"]:not(.profile-page) .hero p,
+.learning-world.simple :is(.scene,.progress svg) { display: none; }
 .learning-world[data-mode="focus"] { background: #fafafa; }
 .learning-world[data-mode="focus"] .hero { background: none; min-height: 0; justify-content: center; text-align: center; margin: 18px auto; }
 .learning-world:is([data-mode="focus"],.simple) .hero div { max-width: 100%; }
@@ -213,9 +201,9 @@ body.learning-world.themed .modes button[aria-pressed=false] { background: var(-
     .learning-world :is(.controls,.modes) { width: 100%; }
     .learning-world .controls a { flex: auto; }
     .learning-world .hero { padding: 22px 18px; }
-    .learning-world .hero div { max-width: 62%; }
+    .learning-world .hero > div { max-width: 62%; }
     .learning-world .scene { width: 54%; right: -6%; }
-    .learning-world[data-mode="calm"] .scene { width: 40%; right: 0; }
+    .learning-world:is([data-mode="calm"],.teacher-dashboard) .scene { width: 40%; right: 0; }
     .learning-world .heading { gap: 12px; }
     .learning-world .heading h2 { font-size: 1.333em; }
     .learning-world .modes button { flex: 1 1 auto; padding-inline: 5px; }
@@ -239,10 +227,9 @@ body.learning-world.themed .modes button[aria-pressed=false] { background: var(-
     .learning-world.large-text .modes button { flex-basis: 100%; }
 }
 @media (max-width: 359px) {
-    .learning-world .brand svg { width: 46px; }
     .learning-world .controls a { flex-basis: 100%; }
-    .learning-world .scene { display: none; }
-    .learning-world .hero div { max-width: 100%; }
+    .learning-world .hero .scene { display: none; }
+    .learning-world .hero > div { max-width: 100%; }
     body.learning-world article { grid-template-columns: 1fr; }
     .learning-world .art svg { max-width: 140px; }
 }

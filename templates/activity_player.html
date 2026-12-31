@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>SmartLearn - {{ activity.title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/branding.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='access/page.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/child_dashboard.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/learning.css') }}">
@@ -20,7 +21,7 @@
     {{ art.definitions() }}
     <header>
         <nav aria-label="Activity navigation">
-            <div class="brand">{{ art.rainbow() }}<h1>{{ activity.title }}</h1></div>
+            <div class="brand">{{ art.dashboard_logo() }}<h1>{{ activity.title }}</h1></div>
             <div class="controls">
                 <a href="{{ url_for('child_dashboard') }}" class="nav-tile nav-secondary">Back to Dashboard</a>
                 <a href="{{ url_for('access.settings') }}" accesskey="a" id="open-accessibility-btn" class="nav-tile nav-secondary">{{ art.access() }}Accessibility</a>
@@ -52,7 +53,7 @@
                     <span class="activity-status-tag is-done">Audio sound mode</span>
                     {% endif %}
                 </div>
-                <h2 id="round-instruction" class="activity-instruction">{{ activity.instruction }}</h2>
+                <h2 id="round-instruction" class="activity-instruction">{% if audio_mode and activity.base == 'picture_matching' %}Listen to the clue, then choose the matching sound.{% else %}{{ activity.instruction }}{% endif %}</h2>
                 <ol id="round-steps" class="round-steps" aria-label="Activity progress">
                     {% for round in rounds %}
                     <li class="round-step{% if loop.first %} is-current{% endif %}"

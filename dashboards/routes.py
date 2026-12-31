@@ -101,15 +101,13 @@ def assign():
 @classroom.get("/teacher/reports/<int:child_id>")
 @require_role("Teacher")
 def report(child_id):
-    from access_settings import teacher_dashboard_preferences
     from learning.activity_manager import catalogue
     child = next((c for c in list_children(session["user_id"]) if c["id"] == child_id), None)
     if child is None:
         abort(404)
     return render_template("report.html", child=child, activities=catalogue(),
                            history=get_child_progress(child_id), stars=calculate_stars,
-                           summary=get_progress_summary(child_id),
-                           teacher_prefs=teacher_dashboard_preferences())
+                           summary=get_progress_summary(child_id))
 
 
 @classroom.post("/admin/content")

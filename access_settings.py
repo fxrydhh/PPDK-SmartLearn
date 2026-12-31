@@ -4,7 +4,7 @@ import sqlite3
 from contextlib import closing
 from secrets import token_hex, compare_digest
 
-from flask import current_app, Blueprint, abort, jsonify, redirect, render_template, request, session, url_for
+from flask import current_app, Blueprint, abort, jsonify, render_template, request, session, url_for
 from database.db import get_db_connection, log_audit_event
 
 access = Blueprint("access", __name__)
@@ -64,38 +64,6 @@ FIELDS = {k: v for group in GROUPS.values() for k, v in group.items()}
 PROFILE_FIELDS = {**FIELDS, "palette": ("Answer colours", ["default", *FIELDS["colour_filter"][1][1:]])}
 DEFAULT = {k: v[1][0] for k, v in PROFILE_FIELDS.items()}
 DEFAULT["volume"] = 75
-
-TEACHER_GROUPS = {
-    "Colour and display": {
-        "theme": FIELDS["theme"],
-        "contrast": FIELDS["contrast"],
-        "colour_filter": FIELDS["colour_filter"],
-        "motion": FIELDS["motion"],
-        "simplified_layout": FIELDS["simplified_layout"],
-    },
-    "Text and reading": {
-        "font_size": FIELDS["font_size"],
-        "font_style": FIELDS["font_style"],
-        "spacing": FIELDS["spacing"],
-        "lines": FIELDS["lines"],
-        "bold": FIELDS["bold"],
-        "speech_enabled": FIELDS["speech_enabled"],
-        "hover_reading": FIELDS["hover_reading"],
-        "word_highlighting": FIELDS["word_highlighting"],
-    },
-    "Audio and sound": {
-        "speech_rate": FIELDS["speech_rate"],
-        "volume": FIELDS["volume"],
-    },
-    "Buttons and spacing": {
-        "buttons": FIELDS["buttons"],
-        "gap": FIELDS["gap"],
-    },
-}
-TEACHER_FIELDS = {k: v for group in TEACHER_GROUPS.values() for k, v in group.items()}
-TEACHER_DEFAULT = {k: v[1][0] for k, v in TEACHER_FIELDS.items()}
-TEACHER_DEFAULT["volume"] = 75
-
 
 def profile(db, child):
     actor = session.get("user_id")
@@ -203,17 +171,6 @@ def read_settings(db, child):
     return base, result, choices, mode, school_mode, difficulty, duration
 
 
-def read_teacher_settings(db, teacher_id):
-    result = TEACHER_DEFAULT.copy()
-    row = db.execute(
-        "SELECT config FROM teacher_access_profiles WHERE teacher_id=?",
-        (teacher_id,),
-    ).fetchone()
-    if row:
-        result.update(valid_config(row, allowed_fields=TEACHER_FIELDS))
-    return TEACHER_DEFAULT.copy(), result
-
-
 def get_student_learning_preferences(child_id):
     with closing(get_db_connection()) as db, db:
         ensure_profiles(db)
@@ -286,18 +243,6 @@ def dashboard_preferences():
             token=token,
             unavailable=True,
         )
-
-
-def teacher_dashboard_preferences():
-    token = session.setdefault("access_token", token_hex(24))
-    try:
-        with closing(get_db_connection()) as db, db:
-            ensure_profiles(db)
-            _, values = read_teacher_settings(db, session["user_id"])
-        return dict(values=values, token=token)
-    except sqlite3.Error:
-        current_app.logger.exception("Could not load teacher accessibility preferences")
-        return dict(values=TEACHER_DEFAULT.copy(), token=token, unavailable=True)
 
 
 def save_child(db, child, values, base, choices, mode, difficulty=None, duration=None):
@@ -386,7 +331,7 @@ def settings(child):
                 back_url = url_for("admin_dashboard")
             else:
                 back_url = url_for("child_dashboard")
-            access_url = url_for("access.teacher_settings") if role == "Teacher" else url_for("access.settings")
+            access_url = url_for("access.settings", child=child)
             return render_template(
                 "accessibility.html",
                 info=info,
@@ -394,7 +339,6 @@ def settings(child):
                 name=name,
                 token=token,
                 teacher=child is not None,
-                is_teacher_self=False,
                 back_url=back_url,
                 access_url=access_url,
             )
@@ -444,59 +388,4 @@ def settings(child):
             db.execute("INSERT OR REPLACE INTO access_defaults VALUES (1,?)", (json.dumps(proposed),))
             audit_details = "Updated school defaults"
     log_audit_event(session.get("username", str(session.get("user_id", ""))), session.get("role", "Unknown"), "Update accessibility", audit_details)
-    return jsonify(saved=True)
-
-
-@access.route("/teacher/accessibility", methods=["GET", "POST"])
-def teacher_settings():
-    actor = session.get("user_id")
-    if not actor:
-        if request.method == "POST" or request.args.get("format") == "json":
-            abort(401)
-        return redirect(url_for("login"))
-    with closing(get_db_connection()) as db, db:
-        ensure_profiles(db)
-        if request.method == "POST":
-            db.execute("BEGIN IMMEDIATE")
-        user = db.execute("SELECT username, role FROM users WHERE id=?", (actor,)).fetchone()
-        if not user or user["role"] != "Teacher" or session.get("role") != "Teacher":
-            abort(403)
-        defaults, values = read_teacher_settings(db, actor)
-        token = session.setdefault("access_token", token_hex(24))
-        if request.method == "GET":
-            info = dict(values=values, defaults=defaults, token=token)
-            if request.args.get("format") == "json":
-                return jsonify(info)
-            return render_template(
-                "accessibility.html",
-                info=info,
-                groups=TEACHER_GROUPS,
-                name=f"{user['username']} · Personal Settings",
-                token=token,
-                teacher=False,
-                is_teacher_self=True,
-                back_url=url_for("teacher_dashboard"),
-                access_url=url_for("access.teacher_settings"),
-            )
-        if not compare_digest(request.headers.get("X-Access-Token", "").encode(), token.encode()):
-            abort(403)
-        data = request.get_json(silent=True)
-        if not isinstance(data, dict) or not isinstance(data.get("values"), dict):
-            abort(400)
-        proposed = data["values"]
-        proposed.setdefault("colour_filter", values["colour_filter"])
-        if proposed.get("theme") == "soft pastel":
-            proposed["theme"] = "warm paper"
-        if proposed.keys() != TEACHER_FIELDS.keys():
-            abort(400)
-        for key, value in proposed.items():
-            if type(value) not in (str, int, float) or value not in TEACHER_FIELDS[key][1]:
-                abort(400)
-        overrides = {key: value for key, value in proposed.items() if defaults[key] != value}
-        db.execute(
-            "INSERT OR REPLACE INTO teacher_access_profiles (teacher_id, config) VALUES (?, ?)",
-            (actor, json.dumps(overrides)),
-        )
-        actor_name = user["username"]
-    log_audit_event(actor_name, "Teacher", "Update accessibility", "Updated personal teacher settings")
     return jsonify(saved=True)

@@ -113,17 +113,16 @@ button:hover {
 
 /* Cute SmartLearn decorations */
 
-.mascot {
-    font-size: 75px;
-    margin-bottom: 5px;
-    animation: float 3s ease-in-out infinite;
+.account-page {
+    font: 600 18px/1.45 Nunito, sans-serif;
+    background: var(--page-background);
+    padding: clamp(12px, 4vw, 25px);
 }
-
-.decoration {
-    font-size: 23px;
-    margin-bottom: 15px;
-    letter-spacing: 8px;
-}
+.account-page .login-container { padding: clamp(20px, 5vw, 36px); }
+.account-page :is(h1,h2) { font-family: Fredoka, Nunito, sans-serif; }
+.account-page :is(input,select,button) { font: inherit; min-height: 50px; }
+.account-page button { background: #5945ac; font-weight: 800; }
+.account-page button:hover { background: #47358e; }
 
 .tagline {
     color: #8068cf;
@@ -131,15 +130,7 @@ button:hover {
     font-size: 15px;
 }
 
-@keyframes float {
-    0%, 100% {
-        transform: translateY(0);
-    }
 
-    50% {
-        transform: translateY(-10px);
-    }
-}
 
 
 
@@ -580,8 +571,8 @@ body.learning-world.teacher-dashboard .teacher-secondary-link {
 .stat-yellow { border-color: #ebd39a; background: #fffcf0; }
 
 .teacher-stat-icon svg {
-    width: 42px;
-    height: 42px;
+    width: 36px;
+    height: 36px;
 }
 
 .teacher-stat-card p {
@@ -1034,3 +1025,11 @@ body.learning-world.teacher-dashboard .teacher-secondary-link {
     background: #5145a5;
     color: white;
 }
+
+.login-page .login-container { max-width: 510px; }
+.login-page .reader-tools { gap: 8px; margin: 14px 0; }
+.login-page .reader-tools button, .login-page #read-shortcuts { margin: 0; width: auto; }
+.login-page :is(.reader-hint,.shortcut-list) { font-size: 1rem; }
+.login-page .shortcut-list { text-align: left; }
+.login-page .shortcut-list dl { grid-template-columns: 1fr; gap: 6px; }
+.login-page .shortcut-list dd { margin-bottom: 10px; }

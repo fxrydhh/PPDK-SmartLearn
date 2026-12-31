@@ -5,17 +5,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PPDK SmartLearn - Register</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/branding.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
-<body>
+{% import '_child_art.html' as art %}
+<body class="account-page">
     <div class="login-container">
-    <div class="mascot">🧸</div>
-    <div class="decoration">⭐ 🌈 ☁️</div>
+    {{ art.rainbow() }}
 
     <h1>PPDK SmartLearn</h1>
         <h2>Create Your Account</h2>
-        <p class="tagline">✨ Let's Create Your Learning Adventure! ✨</p>
+        <p class="tagline">Let's Create Your Learning Adventure!</p>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}

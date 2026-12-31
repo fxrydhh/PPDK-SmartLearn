@@ -5,16 +5,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PPDK SmartLearn - Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/branding.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='access/page.css') }}">
 </head>
 
-<body>
+{% import '_child_art.html' as art %}
+<body class="account-page login-page">
     <div class="login-container">
-    <div class="mascot">🧸</div>
-    <div class="decoration">⭐ 🌈 ☁️</div>
+    {{ art.rainbow() }}
 
     <h1>PPDK SmartLearn</h1>
-    <p class="tagline">✨ Learn, Play & Grow Together! ✨</p>
+        {% include '_reader.html' %}
         <p>Welcome! Please log in to continue learning.</p>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
@@ -31,15 +33,16 @@
             {% endif %}
             <label for="username">Username</label>
             <input type="text" id="username" name="username"
-                   placeholder="Enter your username" required>
+                   autocomplete="username" placeholder="Enter your username" required>
 
             <label for="password">Password</label>
             <input type="password" id="password" name="password"
-                   placeholder="Enter your password" required>
+                   autocomplete="current-password" placeholder="Enter your password" required>
 
             <button type="submit">Log In</button>
         </form>
 
     </div>
+    <script src="{{ url_for('static', filename='accessibility.js') }}"></script>
 </body>
 </html>

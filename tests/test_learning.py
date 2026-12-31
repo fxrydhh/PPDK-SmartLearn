@@ -52,6 +52,12 @@ class LearningActivityTests(unittest.TestCase):
         with self.client.session_transaction() as sess:
             return sess["classroom_token"]
 
+    def test_matching_prompts_keep_the_clue_anonymous(self):
+        for audio, prompt in ((False, "Find the matching picture"), (True, "Find the matching sound")):
+            for item in picture_matching.build_rounds(audio_only=audio):
+                self.assertEqual(item["prompt"], prompt)
+                self.assertIn(item["answer_id"], [choice["id"] for choice in item["choices"]])
+
     def test_reader_controls_on_learner_pages(self):
         self.login_as(2)
         for url in ("/child-dashboard", "/accessibility", "/activities/picture_matching",
@@ -59,7 +65,7 @@ class LearningActivityTests(unittest.TestCase):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
-                for control in ("read-page", "pause-reading", "stop-reading", "reading-progress"):
+                for control in ("toggle-hover-reading", "reader-hint", "reading-progress"):
                     self.assertEqual(response.text.count(f'id="{control}"'), 1)
                 self.assertIn("accessibility.js", response.text)
 

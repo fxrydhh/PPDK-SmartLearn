@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>SmartLearn - My Learning World</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/branding.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='access/page.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/child_dashboard.css') }}">
 </head>
@@ -11,7 +12,7 @@
 {% macro card(activity, assigned) %}
     {% set pictures = {'picture_matching': art.picture_matching, 'number_counting': art.number_counting} %}
     <article data-kind="{{ activity.base }}">
-        <div class="art">{{ pictures.get(activity.base, art.book)() }}</div>
+        <div class="art" role="img" aria-label="{{ activity.title }} illustration">{{ pictures.get(activity.base, art.book)() }}</div>
         <div class="copy">
             {% if assigned %}<small>Assigned by Teacher</small>{% endif %}
             <h3>{{ activity.title }}</h3>
@@ -29,7 +30,7 @@
     {{ art.definitions() }}
     <header>
         <nav aria-label="Child navigation">
-            <div class="brand">{{ art.rainbow() }}<h1>My Learning World</h1></div>
+            <div class="brand">{{ art.dashboard_logo() }}<h1>My Learning World</h1></div>
             <div class="controls">
                 <a href="{{ url_for('user_profile') }}">Profile</a>
                 <a href="{{ url_for('access.settings') }}" accesskey="a" id="open-accessibility-btn">{{ art.access() }}Accessibility</a>

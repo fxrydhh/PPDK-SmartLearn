@@ -59,7 +59,7 @@ def build_rounds(count=5, difficulty="standard", audio_only=False):
         random.shuffle(choices)
         rounds.append({
             "round_number": index,
-            "prompt": f"Find the matching {target['label']}",
+            "prompt": "Find the matching sound" if audio_only else "Find the matching picture",
             "target": dict(target),
             "choices": choices,
             "answer_id": target["id"],

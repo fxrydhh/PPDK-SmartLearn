@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from werkzeug.security import generate_password_hash
 
-from access_settings import TEACHER_DEFAULT, ensure_access_tables
+from access_settings import ensure_access_tables
 from dashboards.assignment_service import create_assignment_table
 from dashboards.classroom import change_membership, create_classroom_table
 from database import db
@@ -50,7 +50,7 @@ class TeacherAccessibilityAndUITests(unittest.TestCase):
         res = self.client.post("/login", data={"username": username, "password": password})
         self.assertEqual(res.status_code, 302)
 
-    def get_token(self, url="/teacher/accessibility"):
+    def get_token(self, url):
         self.assertEqual(self.client.get(url).status_code, 200)
         with self.client.session_transaction() as sess:
             return sess["access_token"]
@@ -64,61 +64,28 @@ class TeacherAccessibilityAndUITests(unittest.TestCase):
             headers={"X-Access-Token": token},
         )
 
-    def test_teacher_personal_accessibility_auth_and_persistence(self):
-        self.assertEqual(self.client.get("/teacher/accessibility").status_code, 302)
-        self.assertEqual(self.client.get("/teacher/accessibility?format=json").status_code, 401)
-        self.assertEqual(self.client.post("/teacher/accessibility", json={}).status_code, 401)
+    def test_login_reader_and_role_dashboard_links(self):
+        login = self.client.get("/login").get_data(as_text=True)
+        self.assertIn('id="toggle-hover-reading"', login)
+        self.assertNotIn('class="dashboard-logo"', login)
+        for user, dashboard in (("admin1", "/admin-dashboard"), ("teacher1", "/teacher-dashboard"),
+                                ("child1", "/child-dashboard")):
+            with self.subTest(user=user):
+                self.login_as(user)
+                html = self.client.get(dashboard).get_data(as_text=True)
+                self.assertIn('class="dashboard-logo" href="/dashboard"', html)
+                self.assertEqual(self.client.get("/dashboard").location, dashboard)
+                self.client.get("/logout")
 
-        for name in ("child1", "admin1"):
+    def test_no_staff_personal_editor(self):
+        for name in ("teacher1", "admin1"):
             self.login_as(name)
-            self.assertEqual(self.client.get("/teacher/accessibility").status_code, 403)
+            self.assertEqual(self.client.get("/teacher/accessibility").status_code, 404)
+            self.assertEqual(self.client.post("/teacher/accessibility", json={}).status_code, 404)
             self.client.get("/logout")
 
+    def test_teacher_can_still_manage_linked_child(self):
         self.login_as("teacher1")
-        data = self.client.get("/teacher/accessibility?format=json").get_json()
-        self.assertEqual(data["values"], TEACHER_DEFAULT)
-        self.assertEqual(data["values"]["speech_enabled"], 1)
-        self.assertEqual(data["values"]["hover_reading"], 1)
-
-        self.assertEqual(
-            self.client.post("/teacher/accessibility", json={"values": data["values"]}).status_code,
-            403,
-        )
-
-        updated = dict(
-            data["values"],
-            font_size="large",
-            contrast=1,
-            motion=1,
-            lines="2",
-            spacing="wide",
-            buttons="extra large",
-            simplified_layout=1,
-            speech_enabled=0,
-            hover_reading=0,
-        )
-        res = self.post_settings("/teacher/accessibility", updated)
-        self.assertEqual(res.status_code, 200)
-        self.assertTrue(res.get_json()["saved"])
-
-        # Persists across logout and login
-        self.client.get("/logout")
-        self.login_as("teacher1")
-        reloaded = self.client.get("/teacher/accessibility?format=json").get_json()
-        self.assertEqual(reloaded["values"], updated)
-
-        # Reset back to defaults
-        reset_res = self.post_settings("/teacher/accessibility", reloaded["defaults"])
-        self.assertEqual(reset_res.status_code, 200)
-        after_reset = self.client.get("/teacher/accessibility?format=json").get_json()
-        self.assertEqual(after_reset["values"], TEACHER_DEFAULT)
-
-    def test_teacher_and_student_settings_are_independent(self):
-        self.login_as("teacher1")
-        t_values = self.client.get("/teacher/accessibility?format=json").get_json()["values"]
-        t_updated = dict(t_values, font_size="extra large", contrast=1, hover_reading=0)
-        self.assertEqual(self.post_settings("/teacher/accessibility", t_updated).status_code, 200)
-
         # Linked student remains at default values (reading controls & hover reading ON)
         c_data = self.client.get("/accessibility/child/2?format=json").get_json()
         self.assertEqual(c_data["values"]["font_size"], "medium")
@@ -139,9 +106,9 @@ class TeacherAccessibilityAndUITests(unittest.TestCase):
             200,
         )
 
-        # Teacher's own settings remain untouched
-        t_after = self.client.get("/teacher/accessibility?format=json").get_json()["values"]
-        self.assertEqual(t_after, t_updated)
+        saved = self.client.get("/accessibility/child/2?format=json").get_json()
+        self.assertEqual(saved["values"]["font_size"], "large")
+        self.assertEqual(saved["difficulty"], "easy")
 
         # Unlinked student cannot be read or modified by teacher
         self.assertEqual(self.client.get("/accessibility/child/3?format=json").status_code, 403)
@@ -230,34 +197,21 @@ class TeacherAccessibilityAndUITests(unittest.TestCase):
 
     def test_pages_render_reader_controls_skip_link_and_access_url(self):
         self.login_as("teacher1")
-        for url, expected_access in (
-            ("/teacher-dashboard", 'data-access-url="/teacher/accessibility"'),
-            ("/teacher/reports/2", 'data-access-url="/teacher/accessibility"'),
-            ("/teacher/accessibility", 'data-access-url="/teacher/accessibility"'),
-            ("/accessibility/child/2", 'data-access-url="/teacher/accessibility"'),
-        ):
-            with self.subTest(url=url):
-                html = self.client.get(url).get_data(as_text=True)
-                self.assertIn(expected_access, html)
-                self.assertIn('class="skip-link"', html)
-                for control_id in (
-                    'id="read-page"',
-                    'id="pause-reading"',
-                    'id="stop-reading"',
-                    'id="toggle-hover-reading"',
-                    'id="reading-progress"',
-                ):
-                    self.assertIn(control_id, html)
-                self.assertIn("accessibility.js", html)
-
+        for url in ("/teacher-dashboard", "/teacher/reports/2", "/profile"):
+            html = self.client.get(url).get_data(as_text=True)
+            self.assertIn('class="skip-link"', html)
+            self.assertNotIn('id="open-accessibility-btn"', html)
+            self.assertNotIn('id="toggle-hover-reading"', html)
+            self.assertNotIn("accessibility.js", html)
+        self.assertIn("/accessibility/child/2", self.client.get("/teacher-dashboard").get_data(as_text=True))
         self.client.get("/logout")
         self.login_as("admin1")
         admin_html = self.client.get("/admin-dashboard").get_data(as_text=True)
-        self.assertIn("learning-world", admin_html)
-        self.assertIn('data-access-url="/accessibility"', admin_html)
         self.assertIn('class="skip-link"', admin_html)
-        self.assertIn('id="toggle-hover-reading"', admin_html)
-        self.assertIn("accessibility.js", admin_html)
+        self.assertNotIn('id="open-accessibility-btn"', admin_html)
+        self.assertNotIn('id="toggle-hover-reading"', admin_html)
+        self.assertNotIn("accessibility.js", admin_html)
+        self.assertIn("Child learning defaults", admin_html)
         self.assertIn("/admin-add-user", admin_html)
         self.assertIn("/admin/content", admin_html)
         self.assertIn("/admin/classroom", admin_html)
@@ -270,6 +224,7 @@ class TeacherAccessibilityAndUITests(unittest.TestCase):
                 self.assertIn('data-access-url="/accessibility"', html)
                 self.assertIn('class="skip-link"', html)
                 self.assertIn('id="toggle-hover-reading"', html)
+                self.assertNotIn('id="read-page"', html)
                 self.assertIn("accessibility.js", html)
 
     def test_admin_audit_logs_recorded_and_rendered(self):
@@ -346,6 +301,10 @@ class TeacherAccessibilityAndUITests(unittest.TestCase):
         self.assertIn('href="/profile"', self.client.get("/child-dashboard").get_data(as_text=True))
         html = self.client.get("/profile").get_data(as_text=True)
         self.assertIn("My Profile", html)
+        self.assertIn('id="dashboard-profile"', html)
+        dashboard = self.client.get("/child-dashboard").get_data(as_text=True)
+        for attr in ("data-mode", "data-spacing", "data-lines", "data-font"):
+            self.assertIn(re.search(attr + '="[^"]+"', dashboard).group(), html)
         token = re.search(r'name="token" value="([a-f0-9]+)"', html).group(1)
         self.assertEqual(self.client.post("/profile", data={"full_name": "Nope"}).status_code, 403)
         res = self.client.post("/profile", data={

@@ -134,7 +134,7 @@
             }
         }
 
-        function stopAll() {
+        function stopPreview() {
             if (clipTimer !== null) {
                 clearTimeout(clipTimer);
                 clipTimer = null;
@@ -150,6 +150,10 @@
                 try { activeCtx.close(); } catch (_err) { /* ignore */ }
                 activeCtx = null;
             }
+        }
+
+        function stopAll() {
+            stopPreview();
             window.speechSynthesis?.cancel();
             if (window.PageReader?.stop) PageReader.stop();
         }
@@ -217,8 +221,9 @@
             (patterns[itemId] || (() => synthTone("sine", 520, 660, 0.2, 0, vol, 0.18)))();
         }
 
-        function playItem(itemId) {
-            stopAll();
+        function playItem(itemId, afterReading = false) {
+            if (afterReading) stopPreview();
+            else stopAll();
             const vol = prefs.volume ?? 75;
             if (!vol || !itemId) return;
             const url = SOUND_FILES[itemId];
@@ -240,7 +245,7 @@
                 if (activeAudio === clip) {
                     // Cap longer wildlife recordings so hover/touch exploration stays responsive.
                     clipTimer = setTimeout(() => {
-                        if (activeAudio === clip) stopAll();
+                        if (activeAudio === clip) stopPreview();
                     }, 2600);
                 }
             }).catch(() => {
@@ -282,6 +287,7 @@
 
         return {
             playItem,
+            stopPreview,
             playTilePing,
             playCountBeats,
             speakNumber,
@@ -304,6 +310,15 @@
         const prefs = profile?.values || {volume:75, encourage:1, indicators:"both"};
         const audioMode = root.dataset.audioMode === "1" || Boolean(prefs.audio_activity_mode);
         const sfx = audioMode ? createSoundEffectPlayer(prefs) : null;
+        const matching = root.dataset.activityType === "picture_matching";
+        if (matching && audioMode) {
+            // Play the actual clue after the neutral label without resetting the reading cursor.
+            document.addEventListener("reader-stop-preview", sfx.stopPreview);
+            root.addEventListener("reader-line-end", event => {
+                const item = event.target.dataset.previewItem;
+                if (item && !event.target.disabled) sfx.playItem(item, true);
+            });
+        }
         const audio = SmartAccess.createAudio(root,prefs);
         const playSoundBtn = root.querySelector(".play-stimulus-sound");
         const repeat = root.querySelector(".repeat");
@@ -433,7 +448,7 @@
                 playSoundBtn.hidden = !audioMode;
                 if (audioMode) {
                     if (root.dataset.activityType === "picture_matching") {
-                        playSoundBtn.textContent = "Play target sound";
+                        playSoundBtn.textContent = "Play the clue";
                         playSoundBtn.onclick = () => sfx.playItem(round.target.id);
                     } else {
                         playSoundBtn.textContent = "Play counting sounds";
@@ -446,18 +461,19 @@
                 const targetFrame = document.createElement("div");
                 targetFrame.className = "target-frame";
                 targetFrame.setAttribute("role", audioMode ? "button" : "img");
-                targetFrame.setAttribute("aria-label", audioMode ? `Target sound for ${round.target.label}. Press to hear.` : round.target.label);
+                targetFrame.setAttribute("aria-label", audioMode ? "Listen to the clue" : "Picture to match");
                 targetFrame.innerHTML = emojiHtml(round.target.id, "is-target");
                 if (audioMode) {
+                    targetFrame.dataset.previewItem = round.target.id;
                     targetFrame.tabIndex = 0;
                     const playTarget = () => sfx.playItem(round.target.id);
                     targetFrame.addEventListener("pointerenter", (e) => {
-                        if (e.pointerType !== "mouse") return;
+                        if (e.pointerType !== "mouse" || window.PageReader?.hoverEnabled) return;
                         clearTimeout(hoverDelay);
                         hoverDelay = setTimeout(playTarget, 120);
                     });
                     targetFrame.addEventListener("pointerleave", () => clearTimeout(hoverDelay));
-                    targetFrame.addEventListener("focus", playTarget);
+                    targetFrame.addEventListener("focus", () => { if (!window.PageReader?.navigating) playTarget(); });
                     targetFrame.addEventListener("click", playTarget);
                     targetFrame.addEventListener("keydown", (e) => {
                         if (e.key === "Enter" || e.key === " ") {
@@ -485,7 +501,7 @@
                     if (audioMode) {
                         tile.tabIndex = 0;
                         tile.addEventListener("pointerenter", (e) => {
-                            if (e.pointerType !== "mouse") return;
+                            if (e.pointerType !== "mouse" || window.PageReader?.hoverEnabled) return;
                             clearTimeout(hoverDelay);
                             hoverDelay = setTimeout(() => sfx.playTilePing(), 90);
                         });
@@ -509,7 +525,7 @@
                 );
             }
 
-            round.choices.forEach((choice) => {
+            round.choices.forEach((choice, position) => {
                 const btn = document.createElement("button");
                 btn.type = "button";
                 btn.className = "choice-card";
@@ -519,7 +535,8 @@
 
                 if (root.dataset.activityType === "picture_matching") {
                     btn.innerHTML = `${emojiHtml(choice.id)}<span class="choice-status" aria-hidden="true"></span>`;
-                    btn.setAttribute("aria-label", choice.label);
+                    btn.setAttribute("aria-label", (audioMode ? "Sound choice " : "Picture choice ") + (position + 1));
+                    if (audioMode) btn.dataset.previewItem = choice.id;
                 } else {
                     btn.classList.add("is-number");
                     btn.innerHTML = `<span>${choice.label}</span><span class="choice-status" aria-hidden="true"></span>`;
@@ -536,12 +553,12 @@
                         lastPointerType = e.pointerType || "mouse";
                     });
                     btn.addEventListener("pointerenter", (e) => {
-                        if (e.pointerType !== "mouse") return;
+                        if (e.pointerType !== "mouse" || window.PageReader?.hoverEnabled) return;
                         clearTimeout(hoverDelay);
                         hoverDelay = setTimeout(previewSound, 120);
                     });
                     btn.addEventListener("pointerleave", () => clearTimeout(hoverDelay));
-                    btn.addEventListener("focus", previewSound);
+                    btn.addEventListener("focus", () => { if (!window.PageReader?.navigating) previewSound(); });
                     btn.addEventListener("click", () => {
                         // On touchscreens, first tap previews the sound; second tap submits the answer.
                         if (!roundSolved && lastPointerType === "touch" && !sfx.isExploring(btn)) {

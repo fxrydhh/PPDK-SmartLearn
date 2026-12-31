@@ -4,23 +4,20 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Progress report · {{ child.username }} · SmartLearn</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/branding.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='access/page.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/child_dashboard.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 {% import '_child_art.html' as art %}
-<body class="learning-world teacher-dashboard report-page"
-      data-access-url="{{ url_for('access.teacher_settings') }}"
-      data-spacing="{{ teacher_prefs['values']['spacing'] }}"
-      data-lines="{{ teacher_prefs['values']['lines'] }}"
-      data-font="{{ teacher_prefs['values']['font_style'] }}">
+<body class="learning-world teacher-dashboard report-page">
     <a class="skip-link" href="#main-content">Skip to main content</a>
     {{ art.definitions() }}
 
     <header class="no-print">
         <nav aria-label="Report navigation">
             <div class="brand">
-                {{ art.rainbow() }}
+                {{ art.dashboard_logo() }}
                 <div>
                     <h1>Progress report · {{ child.username }}</h1>
                     <p class="teacher-subtitle">Student activity history and achievement summary.</p>
@@ -28,14 +25,12 @@
             </div>
             <div class="controls">
                 <a href="{{ url_for('teacher_dashboard') }}#reports">&larr; Back to classroom</a>
-                <a href="{{ url_for('access.teacher_settings') }}" accesskey="a" id="open-accessibility-btn">{{ art.access() }}Accessibility</a>
                 <button type="button" class="teacher-action-button" onclick="window.print()">Print or save PDF</button>
             </div>
         </nav>
     </header>
 
     <main id="main-content" tabindex="-1">
-        <div class="no-print">{% include '_reader.html' %}</div>
 
         <section class="print-only report-print-heading">
             <h1>Progress report · {{ child.username }}</h1>
@@ -118,8 +113,5 @@
         PPDK SmartLearn &middot; Progress Report
     </footer>
 
-    <script type="application/json" id="dashboard-profile">{{ teacher_prefs|tojson }}</script>
-    <script src="{{ url_for('static', filename='access/practice.js') }}"></script>
-    <script src="{{ url_for('static', filename='accessibility.js') }}"></script>
 </body>
 </html>

@@ -4,23 +4,20 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>SmartLearn - Teacher Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/branding.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='access/page.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/child_dashboard.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 {% import '_child_art.html' as art %}
-<body class="learning-world teacher-dashboard"
-      data-access-url="{{ url_for('access.teacher_settings') }}"
-      data-spacing="{{ teacher_prefs['values']['spacing'] }}"
-      data-lines="{{ teacher_prefs['values']['lines'] }}"
-      data-font="{{ teacher_prefs['values']['font_style'] }}">
+<body class="learning-world teacher-dashboard">
     <a class="skip-link" href="#main-content">Skip to main content</a>
     {{ art.definitions() }}
 
     <header>
         <nav aria-label="Teacher navigation">
             <div class="brand">
-                {{ art.rainbow() }}
+                {{ art.dashboard_logo() }}
                 <div>
                     <h1>Teacher Dashboard</h1>
                     <p class="teacher-subtitle">{{ session['username'] }} <span class="role-badge">Teacher</span></p>
@@ -28,16 +25,12 @@
             </div>
             <div class="controls">
                 <a href="{{ url_for('user_profile') }}">Profile</a>
-                <a href="{{ url_for('access.teacher_settings') }}"
-                   accesskey="a"
-                   id="open-accessibility-btn">{{ art.access() }}Accessibility</a>
                 <a href="{{ url_for('logout') }}" class="logout">{{ art.logout() }}Log Out</a>
             </div>
         </nav>
     </header>
 
     <main id="main-content" tabindex="-1">
-        {% include '_reader.html' %}
 
         <nav class="teacher-section-nav" aria-label="Classroom sections">
             <a href="#overview">Overview</a>
@@ -329,8 +322,5 @@
         PPDK SmartLearn &middot; Teacher Portal
     </footer>
 
-    <script type="application/json" id="dashboard-profile">{{ teacher_prefs|tojson }}</script>
-    <script src="{{ url_for('static', filename='access/practice.js') }}"></script>
-    <script src="{{ url_for('static', filename='accessibility.js') }}"></script>
 </body>
 </html>

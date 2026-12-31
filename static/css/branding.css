@@ -1,0 +1,43 @@
+@font-face {
+    font-family: Nunito;
+    src: url("../fonts/Nunito.woff2") format("woff2");
+    font-weight: 200 1000;
+    font-display: swap;
+}
+@font-face {
+    font-family: Fredoka;
+    src: url("../fonts/Fredoka.woff2") format("woff2");
+    font-weight: 300 700;
+    font-display: swap;
+}
+
+:root {
+    --brand-size: clamp(46px, 7vw, 75px);
+    --nav-icon-size: 24px;
+    --page-width: 1184px;
+    --page-background: linear-gradient(120deg,#fff5f7,#eef8ff,#f6efff);
+}
+.dashboard-logo > svg,
+.login-container > svg {
+    width: var(--brand-size);
+    height: auto;
+    flex: none;
+}
+.learning-world header .controls svg {
+    width: var(--nav-icon-size);
+    height: var(--nav-icon-size);
+}
+
+body header a.dashboard-logo {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 0;
+    border-radius: 12px;
+    padding: 0;
+    min-width: 48px;
+    min-height: 48px;
+}
+.dashboard-logo:focus-visible { outline: 3px solid #1759b5; outline-offset: 3px; }

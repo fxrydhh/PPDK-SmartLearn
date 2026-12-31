@@ -177,7 +177,7 @@ class ProfileTests(unittest.TestCase):
         self.assertNotIn('value="soft pastel"', page)
         self.assertNotIn('id="palette"', page)
         self.assertEqual(page.count('id="colour_filter"'), 1)
-        for control in ("shortcuts", "next-line", "previous-line", "repeat-line", "preview-home"):
+        for control in ("shortcuts", "toggle-hover-reading", "reader-hint", "preview-home"):
             self.assertIn(f'id="{control}"', page)
         self.assertEqual(self.save("/accessibility", dict(values, theme="soft pastel")), 200)
         self.assertEqual(self.read()["values"]["theme"], "warm paper")

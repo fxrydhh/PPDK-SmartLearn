@@ -1,24 +1,5 @@
 {{ art.definitions() }}
 <div id="preview-home">
-    {% if is_teacher_self %}
-    <div class="mini-brand">{{ art.rainbow() }}<strong>Teacher Dashboard</strong></div>
-    <div class="mini-hero">
-        <div>
-            <p>{{ name }}</p>
-            <strong>Manage students, activities, and progress.</strong>
-        </div>
-        {{ art.teddy() }}
-    </div>
-    <strong>Student snapshot</strong>
-    <div class="mini-card">
-        {{ art.clipboard() }}
-        <div><strong>Sample Learner</strong><p>Difficulty: Standard &middot; Duration: Standard</p></div>
-    </div>
-    <div class="mini-progress">
-        {{ art.progress() }}<strong>Classroom overview</strong>
-        <span>2 activities available &middot; Ready for review</span>
-    </div>
-    {% else %}
     <div class="mini-brand">{{ art.rainbow() }}<strong>My Learning World</strong></div>
     <div class="mini-hero">
         <div>
@@ -41,5 +22,4 @@
         {{ art.progress() }}<strong>My progress</strong>
         <span id="preview-stats"></span>
     </div>
-    {% endif %}
 </div>

@@ -182,9 +182,10 @@ body.custom.contrast .activity-stage :is(.is-correct,.is-wrong,.is-retry) span {
 .shortcut-list kbd { font:inherit; font-weight:bold; padding:2px 6px; border:1px solid currentColor; border-radius:6px; }
 .settings #shortcuts { margin: 0 0 16px; padding-block: 0; }
 .settings #shortcuts summary { font: 750 17px Nunito, sans-serif; padding-block:12px; }
-body.custom .access-reading-highlight, .settings .access-reading-highlight {
-    outline: 3px solid #aa5c08;
-    outline-offset: 3px;
+body .reader-outlined {
+    outline: 3px solid #1759b5 !important;
+    outline-offset: 3px !important;
+    box-shadow: 0 0 0 3px white !important;
 }
 @media(max-width:550px) {
     .shortcut-list dl { grid-template-columns: minmax(0,1fr); gap:6px; }
@@ -249,4 +250,30 @@ body.teacher-dashboard.custom.large-text .teacher-stats-grid {
     body.teacher-dashboard.custom.large-text .teacher-assign-form {
         grid-template-columns: 1fr;
     }
+}
+
+.reader-frame {
+    position: fixed !important;
+    z-index: 2147483646;
+    pointer-events: none;
+    box-sizing: border-box;
+    border: 3px solid #1759b5 !important;
+    box-shadow: inset 0 0 0 1px white, 0 0 0 1px white;
+    border-radius: 5px;
+    transition: none !important;
+}
+.reader-frame[hidden] { display: none !important; }
+.reader-tools, .shortcut-list { color: inherit; font: inherit; line-height: 1.5; }
+.reader-tools { text-align: center; gap: 12px; }
+.shortcut-list { padding: 12px 16px; border: 1px solid currentColor; border-radius: 16px; }
+.shortcut-list #read-shortcuts {
+    font: inherit;
+    font-weight: bold;
+    background: var(--paper, white);
+    color: var(--ink, #413476);
+    border: 2px solid currentColor;
+    border-radius: 14px;
+    min-height: 48px;
+    padding: 8px 16px;
+    cursor: pointer;
 }

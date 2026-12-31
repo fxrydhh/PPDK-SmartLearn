@@ -23,7 +23,10 @@ class AccessibilityTests(unittest.TestCase):
 
     def register(self, name, role="Child"):
         data = dict(username=name, password="synthetic", role=role)
-        self.assertEqual(self.client.post("/register", data=data).location, "/login")
+        # Public registration redirects to login. Provision the temporary account directly.
+        from authentication.auth import register_user
+        created, message = register_user(name, data["password"], role)
+        self.assertTrue(created, message)
         self.assertEqual(self.client.post("/login", data=data).location, "/dashboard")
         return data
 

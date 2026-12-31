@@ -1,11 +1,16 @@
+const loginPage = document.body.classList.contains("login-page");
 const _tabId = new URLSearchParams(location.search).get("tab");
-const _withTab = url => _tabId ? `${url}${url.includes("?") ? "&" : "?"}tab=${encodeURIComponent(_tabId)}` : url;
-
+function _withTab(path, params = {}) {
+    const url = new URL(path, location.href);
+    if (_tabId) url.searchParams.set("tab", _tabId);
+    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+    return url.pathname + url.search + url.hash;
+}
 // Read text in DOM order. Treat controls and labelled pictures as single units.
 function readingLines(root) {
     const lines = [];
     function visit(element) {
-        if (element.matches("script,style,template,[hidden],[aria-hidden=true],#reading-progress,#read-shortcuts")) return;
+        if (element.matches("script,style,template,[hidden],[aria-hidden=true],#reading-progress")) return;
         const style = getComputedStyle(element);
         if (style.display === "none" || style.visibility === "hidden") return;
         function add(text, node = null, offset = 0) {
@@ -38,9 +43,6 @@ function readingLines(root) {
             }
             add(node.data.slice(start), node, start);
         }
-        if (element.matches(".reader-tools")) {
-            return add("Reading controls. Restart reading, previous line, repeat line, next line, pause reading and stop reading. One line at a time. Use up and down arrows to move. Press Enter to use the current control.");
-        }
         if (element.matches("#shortcuts dd")) return;
         if (element.matches("#shortcuts dt")) {
             const keys = element.textContent.replaceAll("\u2193", "Down arrow")
@@ -54,6 +56,7 @@ function readingLines(root) {
         if (element.matches("label") && element.control) {
             const field = element.control;
             const name = element.firstChild.textContent.trim();
+            if (loginPage || field.type === "password") return add(name + ". Enter to edit.");
             if (field.type === "checkbox") {
                 return add(name + ", checkbox, " + (field.checked ? "on" : "off") + ". Enter to toggle.");
             }
@@ -80,7 +83,7 @@ function readingLines(root) {
             return;
         }
         if (element.matches("img")) return add(element.alt);
-        if (element.matches("[role=img],.round-step,.choice-card,.feedback-banner,.result,.counting-item")) {
+        if (element.matches("[role=img],.target-frame,.round-step,.choice-card,.feedback-banner,.result,.counting-item")) {
             const label = element.getAttribute("aria-label");
             if (label) {
                 add(label);
@@ -106,9 +109,20 @@ function readingLines(root) {
 // Use rendered word positions so zoom, font changes and inline markup follow the visible line.
 function lineAtPointer(x, y) {
     const target = document.elementFromPoint(x, y);
-    if (!target || target.closest("#reading-progress,[contenteditable],input,select,textarea,[aria-hidden=true]")) return [];
+    if (!target || target.closest("#reading-progress,[contenteditable],textarea")) return [];
+    // Resolve nested emoji and SVG paths to the labelled object before skipping decorative nodes.
+    const control = target.closest(".choice-card,.target-frame,.counting-item,.round-step,button,a[href],summary,label,#shortcuts dt,#shortcuts dd");
+    const object = control || target.closest("[role=img],img[alt],svg[aria-label]");
+    if (object) {
+        const item = object.matches("#shortcuts dd") ? object.previousElementSibling : object;
+        const parts = readingLines(item);
+        if (parts.length) return parts;
+        const label = item.getAttribute("aria-label");
+        if (label) return [{element:item, text:label}];
+    }
+    if (target.closest("[aria-hidden=true],input,select")) return [];
     const root = target.closest("p,h1,h2,h3,h4,h5,h6,li,dt,dd,button,a,label,summary,td,th,figcaption,.reader-hint") || target;
-    if (root === document.body || root === document.documentElement) return [];
+    if (root.matches("html,body,header,nav,main,footer,section,article,.controls,.grid")) return [];
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const range = new Range();
     const parts = [];
@@ -122,31 +136,38 @@ function lineAtPointer(x, y) {
             range.setEnd(node, match.index + match[0].length);
             const rect = range.getBoundingClientRect();
             if (rect.width && y >= rect.top && y < rect.bottom) {
-                parts.push({node, element, offset:match.index, text:match[0]});
+                parts.push({node, element, offset:match.index, text:match[0], rect});
             }
         }
     }
-    return parts;
+    // A shared baseline can contain separate columns. Anchor to the pointer
+    // and expand only through adjacent words, including inline formatting.
+    const hit = parts.findIndex(({rect}) => x >= rect.left - 5 && x <= rect.right + 5);
+    if (hit < 0) return [];
+    function adjacent(a, b) {
+        const gap = Math.max(a.left - b.right, b.left - a.right);
+        return gap <= Math.max(a.height, b.height);
+    }
+    let first = hit, last = hit;
+    while (first > 0 && adjacent(parts[first - 1].rect, parts[first].rect)) first--;
+    while (last + 1 < parts.length && adjacent(parts[last].rect, parts[last + 1].rect)) last++;
+    return parts.slice(first, last + 1);
 }
 
 window.PageReader = (() => {
     const toolbar = document.querySelector(".reader-tools");
+    const preview = toolbar.closest("#live-preview");
+    const readerState = document.getElementById("reader-state");
     const status = document.getElementById("reading-progress");
-    const pause = document.getElementById("pause-reading");
     const synth = window.speechSynthesis;
     const accessUrl = document.body.dataset.accessUrl || "/accessibility";
     let prefs, profileToken = null, lines = [], index = 0, voice, paused = false, highlighted;
     const help = document.getElementById("shortcuts");
-    const start = document.getElementById("read-page");
-    const previous = document.getElementById("previous-line");
-    const next = document.getElementById("next-line");
-    const repeat = document.getElementById("repeat-line");
-    const end = document.getElementById("stop-reading");
     const hoverToggle = document.getElementById("toggle-hover-reading");
     const settings = document.body.classList.contains("settings");
     let release, done, navigating = false;
     function focusLine(element) {
-        const target = element.closest("a[href],button,summary,label");
+        const target = element.closest("a[href],button,summary,label,[role=button]");
         if (target?.matches("label")) target.tabIndex = -1;
         if (target && !target.matches(":disabled")) target.focus({preventScroll:true});
         else document.activeElement?.blur();
@@ -166,16 +187,13 @@ window.PageReader = (() => {
     function updateControls() {
         toolbar.hidden = !(prefs?.speech_enabled || lines.length || status.textContent);
         if (!settings && !help.open) help.hidden = toolbar.hidden;
-        previous.hidden = next.hidden = lines.length < 2;
-        previous.disabled = index === 0;
-        next.disabled = index === lines.length - 1;
-        repeat.hidden = end.hidden = !lines.length;
-        pause.hidden = !voice;
-        start.textContent = lines.length ? "Restart reading" : "Start reading";
         if (hoverToggle && prefs) {
             const on = prefs.hover_reading !== 0;
+            const active = navigating || (prefs.speech_enabled && on);
+            const message = active ? "Reading Support is on" : "Reading Support is off";
+            if (readerState && readerState.textContent !== message) readerState.textContent = message;
             hoverToggle.setAttribute("aria-pressed", on ? "true" : "false");
-            hoverToggle.textContent = on ? "Hover read: On" : "Hover read: Off";
+            hoverToggle.textContent = on ? "Hover Read: On" : "Hover Read: Off";
         }
     }
     function finishSpeech() {
@@ -183,14 +201,77 @@ window.PageReader = (() => {
         release = null;
         done = null;
     }
+    // A fixed frame follows wrapped text without changing its layout or intercepting clicks.
+    const frame = document.createElement("div");
+    frame.className = "reader-frame";
+    frame.setAttribute("aria-hidden", "true");
+    frame.hidden = true;
+    document.body.append(frame);
+    let framed = [], outlinedElement;
+    function positionFrame() {
+        if (!framed.length) return;
+        const boxes = framed.map(item => item.getBoundingClientRect()).filter(r => r.width && r.height);
+        frame.hidden = !boxes.length;
+        if (frame.hidden) return;
+        const left = Math.max(0, Math.min(...boxes.map(r => r.left)) - 4);
+        const right = Math.min(document.documentElement.clientWidth, Math.max(...boxes.map(r => r.right)) + 4);
+        const top = Math.max(0, Math.min(...boxes.map(r => r.top)) - 3);
+        const bottom = Math.min(innerHeight, Math.max(...boxes.map(r => r.bottom)) + 3);
+        if (bottom <= top || right <= left) { frame.hidden = true; return; }
+        Object.assign(frame.style, {left:left+"px", top:top+"px", width:Math.max(0,right-left)+"px",
+            height:(bottom-top)+"px"});
+    }
+    function outline(parts) {
+        // Use the control's own outline so keyboard focus and speech share one ring.
+        const first = parts[0];
+        if (parts.length === 1 && !first.node && !first.element.matches("#shortcuts dt")) {
+            outlinedElement = first.element;
+            outlinedElement.classList.add("reader-outlined");
+            return;
+        }
+        framed = parts.map(({element,node,offset,text}) => {
+            if (!node || !node.isConnected) return element;
+            const range = new Range();
+            range.setStart(node, offset);
+            range.setEnd(node, offset + text.length);
+            return range;
+        });
+        if (parts[0].element.matches("#shortcuts dt")) framed.push(parts[0].element.nextElementSibling);
+        positionFrame();
+    }
+    window.addEventListener("resize", positionFrame);
+    document.addEventListener("scroll", positionFrame, true);
     function clearHighlight() {
+        outlinedElement?.classList.remove("reader-outlined");
+        outlinedElement = null;
+        framed = [];
+        frame.hidden = true;
         highlighted?.classList.remove("access-reading-highlight");
         window.CSS?.highlights?.delete("spoken-word");
         window.CSS?.highlights?.delete("spoken-line");
     }
-    let hoverTimer, lastLine, hoverVoice;
+    // Keep the last spoken position independently of the transient pointer highlight.
+    let hoverPosition;
+    function resumeFromHover(delta) {
+        const anchor = delta > 0 ? hoverPosition.last : hoverPosition.first;
+        hoverPosition = null;
+        if (!anchor.element.isConnected) return false;
+        const updated = pageLines();
+        let position = updated.findIndex(line => line.node && line.node === anchor.node &&
+            line.offset <= anchor.offset && anchor.offset < line.offset + line.text.length);
+        if (position < 0) position = updated.findIndex(line => line.element === anchor.element);
+        if (position < 0) return false;
+        lines = updated;
+        index = position;
+        navigating = true;
+        setKeyboardActive(true);
+        move(delta);
+        return true;
+    }
+    let pointerX, pointerY, pointerTarget, hoverTimer, lastLine, hoverVoice;
     function resetHover() {
         clearTimeout(hoverTimer);
+        hoverTimer = null;
         lastLine = null;
         if (hoverVoice) {
             hoverVoice = null;
@@ -199,13 +280,15 @@ window.PageReader = (() => {
         }
     }
     function readHoverLine(x, y) {
-        if (!prefs?.speech_enabled || !prefs.hover_reading || !prefs.volume || paused) return;
+        if (!(prefs?.speech_enabled || navigating) || !prefs.hover_reading || !prefs.volume || paused) return;
         const parts = lineAtPointer(x, y);
         const first = parts[0];
-        if (!first || first.element.closest(".reader-tools, #shortcuts")) return resetHover();
-        if (lastLine?.node === first.node && lastLine.offset === first.offset) return;
+        if (!first || !synth || !window.SpeechSynthesisUtterance) return resetHover();
+        if (lastLine?.element === first.element && lastLine.node === first.node && lastLine.offset === first.offset && lastLine.text === first.text) return;
         resetHover();
         lastLine = first;
+        hoverPosition = {first, last:parts[parts.length - 1]};
+        document.dispatchEvent(new Event("reader-stop-preview"));
         let text = "";
         for (const part of parts) {
             if (text) text += " ";
@@ -218,17 +301,16 @@ window.PageReader = (() => {
         finishSpeech();
         clearHighlight();
         updateControls();
-        status.textContent = navigating
-            ? "Line " + (index + 1) + ". Alt + L repeats this line."
-            : "Reading hovered line.";
+        status.hidden = true;
+        outline(parts);
         const current = hoverVoice = new SpeechSynthesisUtterance(text);
         if (prefs.word_highlighting && window.CSS?.highlights && window.Highlight) {
             current.onboundary = event => {
                 if (hoverVoice !== current || event.name !== "word") return;
                 const part = parts.find(item => event.charIndex >= item.start &&
                     event.charIndex < item.start + item.text.length);
-                clearHighlight();
-                if (!part) return;
+                CSS.highlights.delete("spoken-word");
+                if (!part?.node) return;
                 const start = part.offset + event.charIndex - part.start;
                 const length = event.charLength || text.slice(event.charIndex).split(/\s/)[0].length;
                 if (!part.node.isConnected || start >= part.node.length) return;
@@ -241,27 +323,38 @@ window.PageReader = (() => {
         current.lang = "en-US";
         current.rate = prefs.speech_rate;
         current.volume = prefs.volume / 100;
-        current.onend = current.onerror = () => {
+        current.onend = current.onerror = event => {
             if (current !== hoverVoice) return;
             hoverVoice = null;
             clearHighlight();
-            if (!navigating && status.textContent === "Reading hovered line.") {
-                status.textContent = "";
-            }
+            if (event?.type === "end") first.element.dispatchEvent(new Event("reader-line-end", {bubbles:true}));
         };
         synth.resume();
         synth.speak(current);
     }
     document.addEventListener("pointermove", event => {
-        if (event.pointerType !== "mouse" || !prefs?.speech_enabled || !prefs.hover_reading) return;
-        clearTimeout(hoverTimer);
-        if (!event.buttons) hoverTimer = setTimeout(() => readHoverLine(event.clientX, event.clientY), 180);
+        if (event.pointerType !== "mouse" || !(prefs?.speech_enabled || navigating) || !prefs.hover_reading) return;
+        if (event.buttons) return;
+        if (preview && !preview.contains(event.target)) return resetHover();
+        pointerTarget = event.target;
+        pointerX = event.clientX;
+        pointerY = event.clientY;
+        if (!hoverTimer) hoverTimer = setTimeout(() => {
+            hoverTimer = null;
+            readHoverLine(pointerX, pointerY);
+        }, 35);
     });
     document.addEventListener("pointerleave", resetHover);
     document.addEventListener("pointerdown", resetHover);
-    document.addEventListener("scroll", resetHover, true);
+    document.addEventListener("scroll", () => {
+        // A scroll event can arrive after pointermove as a card comes into view.
+        if (hoverTimer && document.elementFromPoint(pointerX, pointerY) === pointerTarget) return;
+        resetHover();
+    }, true);
     window.addEventListener("blur", resetHover);
     function stop(message = "") {
+        hoverPosition = null;
+        document.dispatchEvent(new Event("reader-stop-preview"));
         resetHover();
         const active = voice;
         voice = null;
@@ -271,18 +364,20 @@ window.PageReader = (() => {
         navigating = false;
         lines = [];
         index = 0;
+        status.hidden = !message;
         status.textContent = message;
         finishSpeech();
         updateControls();
     }
     function speakLine() {
+        hoverPosition = null;
+        document.dispatchEvent(new Event("reader-stop-preview"));
         resetHover();
         clearHighlight();
         voice = null;
         synth.cancel();
         synth.resume();
         paused = false;
-        pause.textContent = "Pause reading";
         if (!done) done = new Promise(resolve => {release = resolve;});
         const {element, text, node, offset} = lines[index];
         if (navigating) focusLine(element);
@@ -297,6 +392,7 @@ window.PageReader = (() => {
             element.classList.add("access-reading-highlight");
         }
         element.scrollIntoView({block:"nearest", behavior:"instant"});
+        outline([lines[index]]);
         status.textContent = `Reading ${index + 1} of ${lines.length}`;
         const current = voice = new SpeechSynthesisUtterance(text);
         updateControls();
@@ -319,6 +415,7 @@ window.PageReader = (() => {
         current.onend = () => {
             if (voice !== current) return;
             voice = null;
+            element.dispatchEvent(new Event("reader-line-end", {bubbles:true}));
             finishSpeech();
             updateControls();
             status.textContent = index + 1 === lines.length
@@ -326,13 +423,13 @@ window.PageReader = (() => {
                 : `Line ${index + 1} of ${lines.length}. Press Down for the next line.`;
         };
         current.onerror = () => {
-            if (voice === current) stop("Reading interrupted. Try Start reading again.");
+            if (voice === current) stop("Reading interrupted. Press Alt + R to try again.");
         };
         synth.speak(current);
     }
     function pageLines() {
         toolbar.hidden = help.hidden = false;
-        return readingLines(document.body);
+        return readingLines(preview || document.body);
     }
     function read(root = document.body, fromHelp = false) {
         stop();
@@ -341,6 +438,7 @@ window.PageReader = (() => {
         if (!prefs.volume) return stop("Audio volume is set to zero.");
         navigating = root === document.body;
         lines = navigating ? pageLines() : readingLines(root);
+        if (navigating) setKeyboardActive(true);
         if (fromHelp) index = Math.max(0, lines.findIndex(line => help.contains(line.element)));
         if (!lines.length) return stop("No text to read.");
         speakLine();
@@ -355,7 +453,6 @@ window.PageReader = (() => {
     function togglePause() {
         if (!voice) return;
         paused = !paused;
-        pause.textContent = paused ? "Resume reading" : "Pause reading";
         if (paused) synth.pause();
         else synth.resume();
         status.textContent = paused ? "Reading paused." : "Reading resumed.";
@@ -389,24 +486,42 @@ window.PageReader = (() => {
             });
             if (!response.ok) throw new Error("Save failed");
         } catch {
+            status.hidden = false;
             status.textContent = "Could not save hover reading setting. Reload to try again.";
         }
     }
-    start.onclick = () => read();
-    end.onclick = () => stop();
-    previous.onclick = () => move(-1);
-    next.onclick = () => move(1);
-    repeat.onclick = () => move(0);
-    pause.onclick = togglePause;
-    if (hoverToggle) {
-        hoverToggle.onclick = () => {
-            if (!prefs) return;
-            prefs.hover_reading = prefs.hover_reading ? 0 : 1;
-            if (!prefs.hover_reading) resetHover();
-            updateControls();
-            persistHoverPreference();
-        };
+    // Navigation stops the current utterance. Resume only on an explicit arrow key.
+    const readerKey = "reader:" + toolbar.dataset.readerUser + ":" + (_tabId || "");
+    let keyboardActive = false;
+    try { keyboardActive = sessionStorage.getItem(readerKey) === "on"; } catch {}
+    function setKeyboardActive(active) {
+        keyboardActive = active;
+        try {
+            if (active) sessionStorage.setItem(readerKey, "on");
+            else sessionStorage.removeItem(readerKey);
+        } catch { /* Storage may be disabled. */ }
     }
+    function setHover(enabled) {
+        const field = settings && document.getElementById("hover_reading");
+        if (field) {
+            field.checked = enabled;
+            field.dispatchEvent(new Event("change", {bubbles:true}));
+        } else {
+            prefs.hover_reading = Number(enabled);
+            persistHoverPreference();
+        }
+        updateControls();
+    }
+    function stopReading() {
+        setKeyboardActive(false);
+        stop();
+        if (prefs.hover_reading) setHover(false);
+    }
+    hoverToggle.onclick = () => {
+        if (!prefs) return;
+        if (prefs.hover_reading) stopReading();
+        else setHover(true);
+    };
     window.addEventListener("pagehide", () => stop());
     window.addEventListener("beforeunload", () => stop());
     document.addEventListener("click", event => {
@@ -420,14 +535,18 @@ window.PageReader = (() => {
         if (!prefs || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
         const key = event.key.toLowerCase();
         if (event.altKey && key === "r") {
-            if (!event.repeat) read();
+            if (!event.repeat) {
+                if (!prefs.hover_reading) setHover(true);
+                read();
+            }
         } else if (event.altKey && key === "/") {
             help.hidden = false;
             help.open = !help.open;
             if (help.open) help.querySelector("summary").focus();
-        } else if (event.altKey && key === "l" && lines.length) move(0);
+        } else if (event.altKey && key === "l" && hoverPosition) resumeFromHover(0);
+        else if (event.altKey && key === "l" && lines.length) move(0);
         else if (event.altKey && key === "p" && voice) togglePause();
-        else if (key === "escape" && lines.length) stop();
+        else if (key === "escape" && (lines.length || keyboardActive || (prefs.speech_enabled && prefs.hover_reading))) stopReading();
         else if (key === "enter" && !event.altKey && navigating && event.target.matches("label") &&
                 event.target === lines[index].element && event.target.control) {
             const field = event.target.control;
@@ -440,11 +559,16 @@ window.PageReader = (() => {
             lines[index].element.focus();
         }
         else if (event.target.matches("input,textarea,select,[contenteditable=true]")) return;
-        else if (event.altKey && key === "a" && !settings) location.assign(_withTab(accessUrl));
-        else if (event.altKey && ["+", "=", "-"].includes(key) && !settings) {
+        else if (event.altKey && key === "a" && !settings && !loginPage) location.assign(_withTab(accessUrl));
+        else if (event.altKey && ["+", "=", "-"].includes(key) && !settings && !loginPage) {
             const sizes = ["small","medium","large","extra large"];
             const size = sizes[sizes.indexOf(prefs.font_size) + (key === "-" ? -1 : 1)];
-            if (size) location.assign(_withTab(accessUrl + "?size=" + encodeURIComponent(size)));
+            if (size) location.assign(_withTab(accessUrl, {size}));
+        } else if (!event.altKey && hoverPosition && ["arrowdown","arrowright","arrowup","arrowleft"].includes(key)) {
+            if (!event.repeat && !resumeFromHover(["arrowdown","arrowright"].includes(key) ? 1 : -1)) return;
+        } else if (!event.altKey && keyboardActive && !lines.length &&
+                ["arrowdown","arrowright","arrowup","arrowleft"].includes(key)) {
+            if (!event.repeat) read();
         } else if (event.altKey || !lines.length) return;
         else if (key === " " && !event.target.matches("button,summary")) togglePause();
         else if (["arrowup","arrowdown","arrowleft","arrowright"].includes(key)) {
@@ -455,7 +579,10 @@ window.PageReader = (() => {
     async function whenIdle() {
         while (done) await done;
     }
-    return {read, stop, whenIdle, configure(values, token = null) {
+    return {read, stop, whenIdle,
+        get hoverEnabled() { return Boolean((prefs?.speech_enabled || navigating) && prefs?.hover_reading && prefs?.volume); },
+        get navigating() { return navigating; },
+        configure(values, token = null) {
         if (token) profileToken = token;
         resetHover();
         if (navigating && values.volume) {
@@ -474,19 +601,27 @@ window.PageReader = (() => {
 
 const embeddedProfile = document.getElementById("dashboard-profile");
 const _initialAccessUrl = document.body?.dataset.accessUrl || "/accessibility";
-window.accessProfile = embeddedProfile ? Promise.resolve(JSON.parse(embeddedProfile.textContent))
-    : document.body.classList.contains("settings") ? null : fetch(_withTab(_initialAccessUrl + "?format=json"), {
+window.accessProfile = loginPage ? null : embeddedProfile ? Promise.resolve(JSON.parse(embeddedProfile.textContent))
+    : document.body.classList.contains("settings") ? null : fetch(_withTab(_initialAccessUrl, {format:"json"}), {
     cache:"no-store", signal:AbortSignal.timeout?.(8000)
 }).then(response => response.ok ? response.json() : null).catch(() => null);
 
 document.addEventListener("DOMContentLoaded", async () => {
+    if (loginPage) {
+        PageReader.configure({speech_enabled:1, hover_reading:1, volume:75, speech_rate:1, word_highlighting:0});
+        return;
+    }
     if (!window.accessProfile) return;
     const data = await window.accessProfile;
     if (!data) {
         document.querySelector(".reader-tools").hidden = false;
+        document.getElementById("reading-progress").hidden = false;
         document.getElementById("reading-progress").textContent = "Could not load settings. Reload to try again.";
         return;
     }
+    // Apply the same typography on role dashboards, reports and profiles.
+    const {font_style, spacing, lines} = data.values;
+    Object.assign(document.body.dataset, {font:font_style, spacing, lines});
     SmartAccess.apply(document.body, data.values);
     PageReader.configure(data.values, data.token || null);
     const area = document.getElementById("practice-area");

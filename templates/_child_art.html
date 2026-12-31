@@ -97,3 +97,7 @@
   </g>
 </svg>
 {% endmacro %}
+
+{% macro dashboard_logo() %}
+<a class="dashboard-logo" href="{{ url_for('dashboard') }}" aria-label="Go to dashboard">{{ rainbow() }}</a>
+{% endmacro %}

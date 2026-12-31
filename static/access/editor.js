@@ -2,17 +2,9 @@
     const el = id => document.getElementById(id);
     const _tabId = new URLSearchParams(location.search).get("tab");
     const _withTab = url => _tabId ? `${url}${url.includes("?") ? "&" : "?"}tab=${encodeURIComponent(_tabId)}` : url;
-    const {info, groups, token, backUrl, isTeacherSelf} = JSON.parse(el("config").textContent);
+    const {info, groups, token, backUrl} = JSON.parse(el("config").textContent);
     const fields = Object.assign({}, ...Object.values(groups));
-    const presets = isTeacherSelf
-        ? [
-            ["Aa", "Reading Support", "Larger text, wide spacing, and reading bar", {font_size:"large", spacing:"wide", lines:"1.5", speech_enabled:1, hover_reading:1}],
-            ["\u25d0", "High Visibility", "Ivory on navy with bold text", {contrast:1, buttons:"large", bold:1}],
-            ["Ab", "Dyslexia Support", "OpenDyslexic on warm paper", {font_style:"OpenDyslexic", theme:"warm paper", spacing:"wide", lines:"1.5"}],
-            ["\u25ce", "Calm & Simple", "Less decoration and reduced motion", {motion:1, simplified_layout:1, theme:"warm paper"}],
-            ["+", "Larger Controls", "Bigger buttons with extra spacing", {buttons:"extra large", gap:"wide", font_size:"large"}]
-        ]
-        : [
+    const presets = [
             ["Aa", "Reading Support", "Larger text and wider spacing", {font_size:"large", spacing:"wide", lines:"1.5", speech_enabled:1, hover_reading:1}],
             ["\u25d0", "High Visibility", "Ivory on navy with bold text", {contrast:1, buttons:"large", bold:1}],
             ["Ab", "Dyslexia Support", "OpenDyslexic on warm paper", {font_style:"OpenDyslexic", theme:"warm paper", spacing:"wide", lines:"1.5"}],
@@ -99,17 +91,15 @@
     function sample() {
         dispose();
         dispose = () => {};
-        home.hidden = !isTeacherSelf && screen !== "home";
+        home.hidden = screen !== "home";
         if (el("sample")) el("sample").hidden = !home.hidden;
         for (const button of screens) button.setAttribute("aria-pressed", String(button.dataset.screen === screen));
         if (home.hidden && el("sample")) {
             dispose = SmartAccess.practice(el("sample"), draft, choices());
         } else {
             SmartAccess.apply(home, draft);
-            if (!isTeacherSelf) {
-                const changed = draft.focus !== info.values.focus || draft.calm !== info.values.calm;
-                home.dataset.mode = changed ? (draft.focus ? "focus" : draft.calm ? "calm" : "default") : info.mode;
-            }
+            const changed = draft.focus !== info.values.focus || draft.calm !== info.values.calm;
+            home.dataset.mode = changed ? (draft.focus ? "focus" : draft.calm ? "calm" : "default") : info.mode;
             home.dataset.font = draft.font_style;
         }
     }
@@ -127,7 +117,7 @@
             screens[1]?.focus();
         };
     }
-    if (!isTeacherSelf && document.body.dataset.personal === "yes" && el("preview-stats")) {
+    if (document.body.dataset.personal === "yes" && el("preview-stats")) {
         fetch(_withTab("/api/child/progress"), {cache:"no-store"}).then(response => {
             if (response.ok) return response.json();
         }).then(summary => {

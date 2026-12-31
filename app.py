@@ -8,7 +8,6 @@ from access_settings import (
     dashboard_preferences,
     ensure_access_tables,
     get_students_learning_summary,
-    teacher_dashboard_preferences,
     MODES,
 )
 from database.db import get_db_connection
@@ -187,7 +186,6 @@ def teacher_dashboard():
         assignments=assignments,
         summaries={key: get_progress_summary(key) for key in students},
         student_prefs=get_students_learning_summary(list(students.keys())),
-        teacher_prefs=teacher_dashboard_preferences(),
         token=form_token(),
     )
 
@@ -277,9 +275,10 @@ def user_profile():
         profile=current,
         profile_role=role,
         teacher_editing=False,
+        preferences=dashboard_preferences() if role == "Child" else None,
         linked_count=linked_count,
         back_url=url_for("teacher_dashboard") if role == "Teacher" else url_for("child_dashboard"),
-        access_url=url_for("access.teacher_settings") if role == "Teacher" else url_for("access.settings"),
+        access_url=url_for("access.settings") if role == "Child" else None,
         token=token,
     )
 
@@ -316,9 +315,10 @@ def child_profile_for_teacher(child_id):
         profile=current,
         profile_role="Child",
         teacher_editing=True,
+        preferences=None,
         linked_count=None,
         back_url=url_for("teacher_dashboard", _anchor="students"),
-        access_url=url_for("access.teacher_settings"),
+        access_url=None,
         token=token,
     )
 
