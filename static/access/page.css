@@ -173,6 +173,16 @@ body.custom.contrast .activity-stage :is(.is-correct,.is-wrong,.is-retry) span {
 /* Manual line reader and shortcut reference shared by learner screens. */
 .reader-tools[hidden], .shortcut-list[hidden], .reader-tools [hidden] { display: none !important; }
 .reader-tools .reader-hint { text-align: center; width: 100%; }
+@media (pointer: coarse) {
+    .touch-reading > :not(script, style) {
+        touch-action: pan-y pinch-zoom;
+    }
+    .touch-reading :is(button, a[href], label, summary, [role=button]) {
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+}
 .reader-tools output:empty { display: none; }
 .reader-tools button:disabled { opacity: .65; }
 .shortcut-list { max-width: 100%; margin: 12px 0; overflow-wrap: anywhere; }

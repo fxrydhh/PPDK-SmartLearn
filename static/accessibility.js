@@ -1,4 +1,5 @@
 const loginPage = document.body.classList.contains("login-page");
+const touchReader = window.matchMedia("(pointer: coarse)");
 const _tabId = new URLSearchParams(location.search).get("tab");
 function _withTab(path, params = {}) {
     const url = new URL(path, location.href);
@@ -56,6 +57,11 @@ function readingLines(root, splitWrapped = true) {
         if (element.matches("label") && element.control) {
             const field = element.control;
             const name = element.firstChild.textContent.trim();
+            if (touchReader.matches) {
+                if (field.type === "checkbox") return add(name + (field.checked ? ", on" : ", off"));
+                const value = field.selectedOptions?.[0]?.textContent || (field.type === "range" ? field.value : "");
+                return add(value ? name + ", " + value : name);
+            }
             if (loginPage || field.type === "password") return add(name + ". Enter to edit.");
             if (field.type === "checkbox") {
                 return add(name + ", checkbox, " + (field.checked ? "on" : "off") + ". Enter to toggle.");
@@ -64,7 +70,8 @@ function readingLines(root, splitWrapped = true) {
             return add(name + ", " + value + ". Enter to edit. Tab to leave.");
         }
         if (element.matches("summary")) {
-            return add(element.innerText.trim() + (element.parentElement.open ? ", expanded" : ", collapsed") + ". Enter to toggle.");
+            return add(element.innerText.trim() + (element.parentElement.open ? ", expanded" : ", collapsed") +
+                (touchReader.matches ? ". Tap to toggle." : ". Enter to toggle."));
         }
         if (element.matches(".modes button")) {
             return add(element.textContent + ", button" + (element.getAttribute("aria-pressed") === "true" ? ", selected" : ""));
@@ -165,7 +172,21 @@ window.PageReader = (() => {
     const help = document.getElementById("shortcuts");
     const hoverToggle = document.getElementById("toggle-hover-reading");
     const settings = document.body.classList.contains("settings");
+    const hint = document.getElementById("reader-hint");
+    const desktopHint = hint.textContent;
+    function updateHints() {
+        hint.textContent = touchReader.matches
+            ? "Tap text to hear it. Swipe right for the next line or left for the previous line. Hold a button, link or setting and release to hear its label. Turn off Tap to Read to stop."
+            : desktopHint;
+        for (const note of document.querySelectorAll("[data-touch-help]")) {
+            note.dataset.desktopHelp ??= note.textContent;
+            note.textContent = touchReader.matches ? note.dataset.touchHelp : note.dataset.desktopHelp;
+        }
+        updateControls();
+    }
+    touchReader.addEventListener("change", updateHints);
     let release, done, navigating = false;
+    updateHints();
     function focusLine(element) {
         const target = element.closest("a[href],button,summary,label,[role=button]");
         if (target?.matches("label")) target.tabIndex = -1;
@@ -190,10 +211,11 @@ window.PageReader = (() => {
         if (hoverToggle && prefs) {
             const on = prefs.hover_reading !== 0;
             const active = navigating || (prefs.speech_enabled && on);
+            (preview || document.body).classList.toggle("touch-reading", !!(active && on && prefs.volume));
             const message = active ? "Reading Support is on" : "Reading Support is off";
             if (readerState && readerState.textContent !== message) readerState.textContent = message;
             hoverToggle.setAttribute("aria-pressed", on ? "true" : "false");
-            hoverToggle.textContent = on ? "Hover Read: On" : "Hover Read: Off";
+            hoverToggle.textContent = (touchReader.matches ? "Tap to Read" : "Hover Read") + (on ? ": On" : ": Off");
         }
     }
     function finishSpeech() {
@@ -350,19 +372,71 @@ window.PageReader = (() => {
             readHoverLine(pointerX, pointerY);
         }, 35);
     });
-    document.addEventListener("pointerleave", resetHover);
+    document.addEventListener("pointerleave", event => {
+        if (event.pointerType === "mouse") resetHover();
+    });
     document.addEventListener("pointerdown", event => {
         resetHover();
         if (event.pointerType === "mouse") {
             hoverSuppressedControl = event.target.closest?.("button,a[href],summary,label,.choice-card,.target-frame,.counting-item") || null;
         }
     });
+    const controlSelector = "button,a[href],input,select,textarea,summary,label,[role=button],[contenteditable=true],.choice-card,.target-frame,.counting-item[tabindex]";
+    function canReadTouch(target) {
+        return (prefs?.speech_enabled || navigating) && prefs.hover_reading && prefs.volume && !paused &&
+            (!preview || preview.contains(target));
+    }
+    // Use the spoken position without focusing controls or entering keyboard mode.
+    function swipeLine(delta) {
+        const items = readingLines(preview || document.body);
+        const anchor = hoverPosition ? (delta > 0 ? hoverPosition.last : hoverPosition.first) : lines[index];
+        let position = -1;
+        if (anchor) {
+            // A tapped paragraph may span several displayed lines.
+            const matches = items.map((item, i) => ({item, i})).filter(({item}) =>
+                anchor.node ? item.node === anchor.node : item.element === anchor.element);
+            const exact = matches.find(({item}) => item.offset === anchor.offset && item.text === anchor.text);
+            position = (exact || matches.at(delta > 0 ? -1 : 0))?.i ?? -1;
+        }
+        const next = items[position < 0 ? (delta > 0 ? 0 : items.length - 1) : position + delta];
+        if (!next) return;
+        next.element.scrollIntoView({block:"nearest", behavior:"instant"});
+        readParts([next], true);
+    }
+    let gesture;
+    document.addEventListener("touchstart", event => {
+        gesture = null;
+        if (event.touches.length !== 1 || !canReadTouch(event.target)) return;
+        const {clientX:x, clientY:y} = event.touches[0];
+        const control = event.target.closest(controlSelector);
+        if (control?.matches("input[type=range],textarea,[contenteditable=true]")) return;
+        gesture = {x, y, control, start:performance.now()};
+    }, {passive:true});
+    document.addEventListener("touchcancel", () => { gesture = null; });
+    document.addEventListener("contextmenu", event => {
+        if (gesture?.control?.contains(event.target)) event.preventDefault();
+    });
+    document.addEventListener("touchend", event => {
+        const start = gesture;
+        gesture = null;
+        if (!start || !canReadTouch(event.target)) return;
+        const dx = event.changedTouches[0].clientX - start.x;
+        const dy = event.changedTouches[0].clientY - start.y;
+        if (Math.abs(dx) >= 48 && Math.abs(dx) > 2 * Math.abs(dy)) {
+            if (event.cancelable) event.preventDefault();
+            swipeLine(Math.sign(dx));
+        } else if (start.control && performance.now() - start.start >= 450 && Math.hypot(dx, dy) < 12) {
+            event.preventDefault();
+            const label = start.control.closest("label") || start.control.labels?.[0] || start.control;
+            readParts(readingLines(label, false), true);
+        }
+    }, {passive:false});
     document.addEventListener("click", event => {
         if (!(prefs?.speech_enabled || navigating) || !prefs.hover_reading || !prefs.volume || paused) return;
         if (window.getSelection?.().toString().trim()) return;
         const target = event.target instanceof Element ? event.target : event.target?.parentElement;
         if (!target || (preview && !preview.contains(target))) return;
-        if (target.closest("button,a[href],input,select,textarea,summary,label,[role=button],[contenteditable=true],.choice-card,.target-frame,.counting-item[tabindex],.reader-tools,#shortcuts")) return;
+        if (target.closest(controlSelector)) return;
         const block = target.closest("p,h1,h2,h3,h4,h5,h6,li,dt,dd,td,th,figcaption,.feedback-banner,.result,.reader-hint,.reward-stat,[role=img],img[alt],.counting-item");
         const isCardListItem = block?.matches("li") && block.querySelector("h1,h2,h3,h4,h5,h6,p,button,a[href]");
         const parts = block && !isCardListItem ? readingLines(block, false) : lineAtPointer(event.clientX, event.clientY);
@@ -371,7 +445,7 @@ window.PageReader = (() => {
     document.addEventListener("scroll", () => {
         // A scroll event can arrive after pointermove as a card comes into view.
         if (hoverTimer && document.elementFromPoint(pointerX, pointerY) === pointerTarget) return;
-        resetHover();
+        if (!touchReader.matches) resetHover();
     }, true);
     window.addEventListener("blur", resetHover);
     function stop(message = "") {

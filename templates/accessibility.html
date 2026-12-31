@@ -54,9 +54,9 @@
 {% if key == 'colour_filter' %}
 <p id="filter-help">This filter simulates colour vision differences across the whole page. Select Normal colour to remove it.</p>
 {% elif key == 'speech_enabled' %}
-<p class="shortcut-help">Press Alt + R to read one line. Use the arrow keys to move. Press Esc to stop reading.</p>
+<p class="shortcut-help" data-touch-help="Turn on Tap to Read in the reading bar. Hold a setting and release to hear its label.">Press Alt + R to read one line. Use the arrow keys to move. Press Esc to stop reading.</p>
 {% elif key == 'hover_reading' %}
-<p class="shortcut-help">Rest the mouse on any line or tap text on touchscreens to hear it while reading controls are enabled. You can toggle hover reading anytime from the reading bar.</p>
+<p class="shortcut-help" data-touch-help="Tap text to hear it. Swipe right for the next line or left for the previous line. Swipe up or down to scroll.">Rest the mouse on any line or tap text on touchscreens to hear it while reading controls are enabled. You can toggle hover reading anytime from the reading bar.</p>
 {% elif key == 'contrast' %}
 <p id="colour-note" role="status" hidden>High contrast uses warm ivory on deep navy. Turn it off to see your theme again.</p>
 {% elif key == 'volume' %}

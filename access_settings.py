@@ -30,7 +30,7 @@ GROUPS = {
         "lines": ("Line spacing", ["default", "1.5", "2"]),
         "bold": ("Bold text", [0, 1]),
         "speech_enabled": ("Show reading controls", [1, 0]),
-        "hover_reading": ("Read lines on mouse hover", [1, 0]),
+        "hover_reading": ("Read text on hover or tap", [1, 0]),
         "word_highlighting": ("Highlight spoken words", [0, 1]),
     },
     "Audio and sound": {
