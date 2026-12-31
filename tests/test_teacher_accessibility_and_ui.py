@@ -350,6 +350,23 @@ class TeacherAccessibilityAndUITests(unittest.TestCase):
         # Child bio preserved when teacher edits support notes
         self.assertEqual(db.get_user_profile(2)["bio"], "I like counting stars.")
 
+    def test_reader_touch_hint_and_quiz_feedback_wiring(self):
+        self.login_as("child1")
+        for url in ("/activities/number_counting", "/accessibility"):
+            with self.subTest(url=url):
+                html = self.client.get(url).get_data(as_text=True)
+                self.assertIn("tap text on touchscreens", html)
+
+        js_dir = Path(__file__).resolve().parent.parent / "static"
+        access_js = (js_dir / "accessibility.js").read_text(encoding="utf-8")
+        self.assertIn("readingLines(root, false)", access_js)
+        self.assertIn('event.pointerType !== "touch"', access_js)
+
+        learning_js = (js_dir / "learning.js").read_text(encoding="utf-8")
+        self.assertIn("PageReader.read(completionMsg)", learning_js)
+        self.assertIn("readScore.hidden = !(prefs.feedback || prefs.speech_enabled)", learning_js)
+        self.assertIn("readFeedback.hidden = !(prefs.feedback || prefs.speech_enabled)", learning_js)
+
 
 if __name__ == "__main__":
     unittest.main()

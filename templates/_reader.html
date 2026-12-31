@@ -2,7 +2,7 @@
 <nav class="access-tools reader-tools" hidden aria-label="Reading controls" data-reader-user="{{ session.user_id }}">
     <strong id="reader-state" role="status" aria-atomic="true"></strong>
     <button type="button" id="toggle-hover-reading" aria-pressed="true" aria-describedby="reader-hint">Hover Read: On</button>
-    <span class="reader-hint" id="reader-hint">Press Alt + R to turn on Hover Read and hear the first line. Rest your mouse on a line to hear it. Press Esc or select Hover Read again to stop.</span>
+    <span class="reader-hint" id="reader-hint">Press Alt + R to turn on Hover Read and hear the first line. Rest your mouse on a line or tap text on touchscreens to hear it. Press Esc or select Hover Read again to stop.</span>
     <output id="reading-progress" hidden aria-live="polite"></output>
 </nav>
 <details class="shortcut-list" id="shortcuts"{% if not request.endpoint == 'access.settings' %} hidden{% endif %}>

@@ -7,7 +7,7 @@ function _withTab(path, params = {}) {
     return url.pathname + url.search + url.hash;
 }
 // Read text in DOM order. Treat controls and labelled pictures as single units.
-function readingLines(root) {
+function readingLines(root, splitWrapped = true) {
     const lines = [];
     function visit(element) {
         if (element.matches("script,style,template,[hidden],[aria-hidden=true],#reading-progress")) return;
@@ -26,7 +26,7 @@ function readingLines(root) {
             let start = node.data.indexOf(text);
             const range = new Range();
             range.selectNodeContents(node);
-            if (element.closest("button,a,summary,kbd") || range.getClientRects().length <= 1) {
+            if (!splitWrapped || element.closest("button,a,summary,kbd") || range.getClientRects().length <= 1) {
                 return add(text, node, start);
             }
             // Split wrapped prose at word boundaries using the current font and viewport.
@@ -268,7 +268,7 @@ window.PageReader = (() => {
         move(delta);
         return true;
     }
-    let pointerX, pointerY, pointerTarget, hoverTimer, lastLine, hoverVoice;
+    let pointerX, pointerY, pointerTarget, hoverTimer, lastLine, hoverVoice, hoverSuppressedControl = null, touchStart = null;
     function resetHover() {
         clearTimeout(hoverTimer);
         hoverTimer = null;
@@ -279,12 +279,10 @@ window.PageReader = (() => {
             clearHighlight();
         }
     }
-    function readHoverLine(x, y) {
-        if (!(prefs?.speech_enabled || navigating) || !prefs.hover_reading || !prefs.volume || paused) return;
-        const parts = lineAtPointer(x, y);
+    function readParts(parts, force = false) {
         const first = parts[0];
         if (!first || !synth || !window.SpeechSynthesisUtterance) return resetHover();
-        if (lastLine?.element === first.element && lastLine.node === first.node && lastLine.offset === first.offset && lastLine.text === first.text) return;
+        if (!force && lastLine?.element === first.element && lastLine.node === first.node && lastLine.offset === first.offset && lastLine.text === first.text) return;
         resetHover();
         lastLine = first;
         hoverPosition = {first, last:parts[parts.length - 1]};
@@ -332,9 +330,17 @@ window.PageReader = (() => {
         synth.resume();
         synth.speak(current);
     }
+    function readHoverLine(x, y) {
+        if (!(prefs?.speech_enabled || navigating) || !prefs.hover_reading || !prefs.volume || paused || (voice && !navigating)) return;
+        readParts(lineAtPointer(x, y));
+    }
     document.addEventListener("pointermove", event => {
         if (event.pointerType !== "mouse" || !(prefs?.speech_enabled || navigating) || !prefs.hover_reading) return;
-        if (event.buttons) return;
+        if (event.buttons || (voice && !navigating)) return;
+        if (hoverSuppressedControl) {
+            if (hoverSuppressedControl.contains(event.target)) return;
+            hoverSuppressedControl = null;
+        }
         if (preview && !preview.contains(event.target)) return resetHover();
         pointerTarget = event.target;
         pointerX = event.clientX;
@@ -345,8 +351,31 @@ window.PageReader = (() => {
         }, 35);
     });
     document.addEventListener("pointerleave", resetHover);
-    document.addEventListener("pointerdown", resetHover);
+    document.addEventListener("pointerdown", event => {
+        resetHover();
+        if (event.pointerType === "mouse") {
+            hoverSuppressedControl = event.target.closest?.("button,a[href],summary,label,.choice-card,.target-frame,.counting-item") || null;
+        } else if (event.pointerType === "touch") {
+            touchStart = {x: event.clientX, y: event.clientY, time: Date.now()};
+        }
+    });
+    document.addEventListener("pointercancel", () => { touchStart = null; });
+    document.addEventListener("pointerup", event => {
+        const start = touchStart;
+        touchStart = null;
+        if (event.pointerType !== "touch" || !start) return;
+        if (!(prefs?.speech_enabled || navigating) || !prefs.hover_reading || !prefs.volume || paused) return;
+        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12 || Date.now() - start.time > 600) return;
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target || (preview && !preview.contains(target))) return;
+        if (target.closest("button,a[href],input,select,textarea,summary,label,[role=button],[contenteditable=true],.choice-card,.target-frame,.counting-item[tabindex],.reader-tools,#shortcuts")) return;
+        const block = target.closest("p,h1,h2,h3,h4,h5,h6,li,dt,dd,td,th,figcaption,.feedback-banner,.result,.reader-hint,.reward-stat,[role=img],img[alt],.counting-item");
+        const isCardListItem = block?.matches("li") && block.querySelector("h1,h2,h3,h4,h5,h6,p,button,a[href]");
+        const parts = block && !isCardListItem ? readingLines(block, false) : lineAtPointer(event.clientX, event.clientY);
+        if (parts.length) readParts(parts, true);
+    });
     document.addEventListener("scroll", () => {
+        touchStart = null;
         // A scroll event can arrive after pointermove as a card comes into view.
         if (hoverTimer && document.elementFromPoint(pointerX, pointerY) === pointerTarget) return;
         resetHover();
@@ -375,7 +404,7 @@ window.PageReader = (() => {
         resetHover();
         clearHighlight();
         voice = null;
-        synth.cancel();
+        if (synth.speaking || synth.pending) synth.cancel();
         synth.resume();
         paused = false;
         if (!done) done = new Promise(resolve => {release = resolve;});
@@ -416,6 +445,21 @@ window.PageReader = (() => {
             if (voice !== current) return;
             voice = null;
             element.dispatchEvent(new Event("reader-line-end", {bubbles:true}));
+            if (!navigating && index + 1 < lines.length) {
+                index += 1;
+                speakLine();
+                return;
+            }
+            if (!navigating) {
+                lines = [];
+                index = 0;
+                status.hidden = true;
+                status.textContent = "";
+                clearHighlight();
+                finishSpeech();
+                updateControls();
+                return;
+            }
             finishSpeech();
             updateControls();
             status.textContent = index + 1 === lines.length
@@ -437,7 +481,7 @@ window.PageReader = (() => {
         if (!synth || !window.SpeechSynthesisUtterance) return stop("Speech unavailable on this device.");
         if (!prefs.volume) return stop("Audio volume is set to zero.");
         navigating = root === document.body;
-        lines = navigating ? pageLines() : readingLines(root);
+        lines = navigating ? pageLines() : readingLines(root, false);
         if (navigating) setKeyboardActive(true);
         if (fromHelp) index = Math.max(0, lines.findIndex(line => help.contains(line.element)));
         if (!lines.length) return stop("No text to read.");

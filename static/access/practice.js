@@ -132,7 +132,7 @@ window.SmartAccess = (() => {
             result.dataset.ok=String(correct);
             result.textContent=[p.indicators==="text"?"":(correct?"✓":"✕"),p.indicators==="icons"?"":text].join(" ");
             result.setAttribute("aria-label",text);
-            readResult.hidden = !p.feedback;
+            readResult.hidden = !(p.feedback || p.speech_enabled);
             if (correct && !p.advance) {
                 step.hidden=false;
                 step.textContent="Next question";

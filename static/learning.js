@@ -353,7 +353,7 @@
         const readFeedback = root.querySelector(".read-feedback");
         readFeedback.onclick = () => PageReader.read(feedbackBanner);
         const readScore = root.querySelector(".read-score");
-        readScore.hidden = !prefs.feedback;
+        readScore.hidden = !(prefs.feedback || prefs.speech_enabled);
         readScore.onclick = () => PageReader.read(document.getElementById("completion-message"));
         const nextBtn = document.getElementById("next-round-btn");
         const playPanel = document.getElementById("play-panel");
@@ -387,7 +387,7 @@
             feedbackBanner.setAttribute("aria-label", message);
             if (result) {
                 audio.chime(kind === "correct");
-                readFeedback.hidden = !prefs.feedback;
+                readFeedback.hidden = !(prefs.feedback || prefs.speech_enabled);
             }
         }
 
@@ -694,9 +694,14 @@
             document.getElementById("final-score").textContent = `${firstTryCorrect} / ${maxScore}`;
             document.getElementById("final-attempts").textContent = String(totalAttempts);
             document.getElementById("final-stars").textContent = `${localStars} ⭐`;
-            document.getElementById("completion-message").textContent =
-                `You completed ${activityTitle} and got ${firstTryCorrect} out of ${maxScore} on the first try.`;
+            const starWord = localStars === 1 ? "star" : "stars";
+            const completionMsg = document.getElementById("completion-message");
+            completionMsg.textContent =
+                `You completed ${activityTitle} and got ${firstTryCorrect} out of ${maxScore} on the first try. You earned ${localStars} ${starWord}!`;
             renderCompletionStars(localStars);
+            if (prefs.speech_enabled || prefs.feedback) {
+                PageReader.read(completionMsg);
+            }
 
             lastPayload = {
                 completion_id: root.dataset.play,
