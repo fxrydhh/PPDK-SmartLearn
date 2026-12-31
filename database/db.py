@@ -320,7 +320,7 @@ def get_recent_audit_logs(limit=50):
     try:
         create_audit_logs_table(connection)
         return connection.execute(
-            "SELECT id, actor, role, action, details, created_at FROM audit_logs ORDER BY created_at DESC, id DESC LIMIT ?",
+            "SELECT id, actor, role, action, details, datetime(created_at, '+8 hours') AS created_at FROM audit_logs ORDER BY created_at DESC, id DESC LIMIT ?",
             (int(limit),),
         ).fetchall()
     finally:
