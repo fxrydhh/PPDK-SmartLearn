@@ -5,7 +5,7 @@ from contextlib import closing
 from secrets import token_hex, compare_digest
 
 from flask import current_app, Blueprint, abort, jsonify, redirect, render_template, request, session, url_for
-from database.db import get_db_connection
+from database.db import get_db_connection, log_audit_event
 
 access = Blueprint("access", __name__)
 
@@ -438,11 +438,14 @@ def settings(child):
             mode = "focus" if proposed["focus"] else "calm" if proposed["calm"] else "default"
         if target:
             save_child(db, target, proposed, base, choices, mode, difficulty, duration)
+            audit_details = f"Updated profile for {name}"
         else:
             if changed or school_mode:
                 proposed["display_mode"] = mode if changed else school_mode
             db.execute("INSERT OR REPLACE INTO access_defaults VALUES (1,?)", (json.dumps(proposed),))
-        return jsonify(saved=True)
+            audit_details = "Updated school defaults"
+    log_audit_event(session.get("username", str(session.get("user_id", ""))), session.get("role", "Unknown"), "Update accessibility", audit_details)
+    return jsonify(saved=True)
 
 
 @access.route("/teacher/accessibility", methods=["GET", "POST"])
@@ -495,4 +498,6 @@ def teacher_settings():
             "INSERT OR REPLACE INTO teacher_access_profiles (teacher_id, config) VALUES (?, ?)",
             (actor, json.dumps(overrides)),
         )
-        return jsonify(saved=True)
+        actor_name = user["username"]
+    log_audit_event(actor_name, "Teacher", "Update accessibility", "Updated personal teacher settings")
+    return jsonify(saved=True)

@@ -273,3 +273,55 @@ def ensure_speech_rate_column():
 
     finally:
         connection.close()
+
+
+# ==========================================
+# AUDIT LOGS
+# ==========================================
+
+def create_audit_logs_table(connection=None):
+    own_connection = connection is None
+    if own_connection:
+        connection = get_db_connection()
+    try:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS audit_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                actor TEXT NOT NULL,
+                role TEXT NOT NULL,
+                action TEXT NOT NULL,
+                details TEXT NOT NULL DEFAULT '',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        if own_connection:
+            connection.commit()
+    finally:
+        if own_connection:
+            connection.close()
+
+
+def log_audit_event(actor, role, action, details=""):
+    connection = get_db_connection()
+    try:
+        create_audit_logs_table(connection)
+        connection.execute(
+            "INSERT INTO audit_logs (actor, role, action, details) VALUES (?, ?, ?, ?)",
+            (str(actor)[:80], str(role)[:40], str(action)[:80], str(details)[:300]),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+
+def get_recent_audit_logs(limit=50):
+    # shortcut: capped at latest 50 rows with no search or pagination; add filters when log volume grows.
+    connection = get_db_connection()
+    try:
+        create_audit_logs_table(connection)
+        return connection.execute(
+            "SELECT id, actor, role, action, details, created_at FROM audit_logs ORDER BY created_at DESC, id DESC LIMIT ?",
+            (int(limit),),
+        ).fetchall()
+    finally:
+        connection.close()

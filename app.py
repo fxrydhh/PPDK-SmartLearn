@@ -31,10 +31,13 @@ from flask import (
 
 from database.db import (
     create_accessibility_preferences_table,
+    create_audit_logs_table,
     create_users_table,
     ensure_child_accessibility_preferences,
     ensure_speech_rate_column,
     get_accessibility_preferences,
+    get_recent_audit_logs,
+    log_audit_event,
     update_accessibility_preferences
 )
 
@@ -54,6 +57,7 @@ register_tab_sessions(app)
 create_users_table()
 create_accessibility_preferences_table()
 ensure_speech_rate_column()
+create_audit_logs_table()
 create_classroom_table()
 create_progress_table()
 with closing(get_db_connection()) as db, db:
@@ -86,6 +90,7 @@ def register():
         success, message = register_user(username, password, role)
 
         if success:
+            log_audit_event(username, role, "Register user", f"Registered {username} ({role})")
             flash(message, "success")
             return redirect(url_for("login"))
 
@@ -107,9 +112,12 @@ def login():
             session["user_id"] = user["id"]
             session["username"] = user["username"]
             session["role"] = user["role"]
+            log_audit_event(user["username"], user["role"], "Login", "Signed in")
 
             return redirect(url_for("dashboard"))
 
+        if username:
+            log_audit_event(username, "Unknown", "Login failed", "Invalid credentials")
         flash("Invalid username or password.", "error")
 
     return render_template("login.html", tab_id=current_or_new_tab_id())
@@ -203,6 +211,7 @@ def admin_dashboard():
         users=users, activities=list_activities(), overall=overall_progress(),
         counts=Counter(user["role"] for user in users),
         memberships=list_memberships(),
+        audit_logs=get_recent_audit_logs(),
         token=form_token(),
     )
 
@@ -220,6 +229,8 @@ def admin_add_user():
     role = request.form.get("role", "")
 
     success, message = register_user(username, password, role)
+    if success:
+        log_audit_event(session.get("username", str(session["user_id"])), "Administrator", "Create user", f"Created {username} ({role})")
 
     flash(message, "success" if success else "error")
 
@@ -234,6 +245,8 @@ def admin_delete_user(user_id):
         return "Access denied! Administrator account required.", 403
 
     success, message = delete_user(user_id)
+    if success:
+        log_audit_event(session.get("username", str(session["user_id"])), "Administrator", "Delete user", f"Deleted user ID {user_id}")
 
     flash(message, "success" if success else "error")
 
@@ -241,6 +254,8 @@ def admin_delete_user(user_id):
 
 @app.route("/logout")
 def logout():
+    if session.get("username"):
+        log_audit_event(session["username"], session.get("role", "Unknown"), "Logout", "Signed out")
     session.clear()
     flash("You have logged out successfully.", "success")
     return redirect(url_for("login"))

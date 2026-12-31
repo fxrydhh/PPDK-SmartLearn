@@ -1,244 +1,338 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>SmartLearn - Administrator</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>SmartLearn - Administration</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='access/page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/child_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
+{% import '_child_art.html' as art %}
+<body class="learning-world teacher-dashboard admin-dashboard"
+      data-access-url="{{ url_for('access.settings') }}">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    {{ art.definitions() }}
 
-<body class="child-dashboard">
-
-    <main class="dashboard-container">
-
-        <!-- Dashboard Header -->
-        <header class="dashboard-header">
-            <div>
-                <h1>⚙️ SmartLearn Administration</h1>
-                <a href="{{ url_for('access.settings') }}">Accessibility defaults</a>
-                <p>Welcome, {{ session['username'] }}!</p>
+    <header>
+        <nav aria-label="Administrator navigation">
+            <div class="brand">
+                {{ art.rainbow() }}
+                <div>
+                    <h1>Administration</h1>
+                    <p class="teacher-subtitle">{{ session['username'] }} <span class="role-badge">Administrator</span></p>
+                </div>
             </div>
-
-            <a href="{{ url_for('logout') }}" class="logout-button">
-                Log Out
-            </a>
-        </header>
-
-        <!-- Welcome Section -->
-        <section class="welcome-card">
-            <div>
-                <h2>Welcome, Administrator! ⭐</h2>
-                <p>Manage SmartLearn user accounts here.</p>
+            <div class="controls">
+                <a href="{{ url_for('access.settings') }}"
+                   accesskey="a"
+                   id="open-accessibility-btn">{{ art.access() }}Accessibility defaults</a>
+                <a href="{{ url_for('logout') }}" class="logout">{{ art.logout() }}Log Out</a>
             </div>
+        </nav>
+    </header>
 
-            <div class="welcome-mascot">🧑‍🏫</div>
+    <main id="main-content" tabindex="-1">
+        {% include '_reader.html' %}
+
+        <nav class="teacher-section-nav" aria-label="Administration sections">
+            <a href="#overview">Overview</a>
+            <a href="#users">Users</a>
+            <a href="#content">Learning Content</a>
+            <a href="#classroom">Classroom Access</a>
+            <a href="#audit-logs">Audit Logs</a>
+        </nav>
+
+        <section class="hero teacher-hero" id="overview">
+            <div>
+                <p>Welcome back, {{ session['username'] }}!</p>
+                <h2>Manage accounts, learning content, and classroom access.</h2>
+                <div class="teacher-quick-actions">
+                    <a href="#create-user" class="teacher-action-button">Create Account</a>
+                    <a href="#classroom" class="teacher-secondary-link">Classroom Access</a>
+                </div>
+            </div>
+            {{ art.teddy() }}
         </section>
 
-        <!-- Flash Messages -->
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="message {{ category }}">
-                        {{ message }}
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+            <p class="message {{ category }}" role="status">{{ message }}</p>
+        {% endfor %}
+
+        <section class="teacher-section" aria-labelledby="overview-heading">
+            <div class="teacher-section-heading">
+                <div>
+                    <h2 id="overview-heading">System overview</h2>
+                    <p>Snapshot of registered accounts and completed learning activities.</p>
+                </div>
+            </div>
+
+            <div class="teacher-stats-grid">
+                <div class="teacher-stat-card stat-pink">
+                    <div class="teacher-stat-icon" aria-hidden="true">{{ art.clipboard() }}</div>
+                    <div>
+                        <p>Children</p>
+                        <h3>Children: {{ counts['Child'] }}</h3>
                     </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-
-        <!-- Create New User -->
-        <section class="progress-card">
-
-            <h2>➕ Create New User Account</h2>
-
-            <p>Register a new Child or Teacher account.</p>
-
-            <form method="POST"
-                  action="{{ url_for('admin_add_user') }}">
-
-                <label for="new_username">Username</label>
-
-                <input
-                    type="text"
-                    id="new_username"
-                    name="username"
-                    placeholder="Enter username"
-                    required
-                >
-
-                <label for="new_password">Password</label>
-
-                <input
-                    type="password"
-                    id="new_password"
-                    name="password"
-                    placeholder="Enter password"
-                    required
-                >
-
-                <label for="new_role">Account Type</label>
-
-                <select id="new_role" name="role" required>
-                    <option value="">Select account type</option>
-                    <option value="Child">Child</option>
-                    <option value="Teacher">Teacher</option>
-                </select>
-
-                <button type="submit">
-                    Create Account ✨
-                </button>
-
-            </form>
-
+                </div>
+                <div class="teacher-stat-card stat-purple">
+                    <div class="teacher-stat-icon" aria-hidden="true">{{ art.clipboard() }}</div>
+                    <div>
+                        <p>Teachers</p>
+                        <h3>Teachers: {{ counts['Teacher'] }}</h3>
+                    </div>
+                </div>
+                <div class="teacher-stat-card stat-blue">
+                    <div class="teacher-stat-icon" aria-hidden="true">{{ art.progress() }}</div>
+                    <div>
+                        <p>Administrators</p>
+                        <h3>{{ counts['Administrator'] }}</h3>
+                    </div>
+                </div>
+                <div class="teacher-stat-card stat-yellow">
+                    <div class="teacher-stat-icon" aria-hidden="true">{{ art.star() }}</div>
+                    <div>
+                        <p>Completions</p>
+                        <h3>{{ overall.submissions }} completions</h3>
+                        {% if overall.submissions %}<small>Average score {{ overall.average }}%</small>{% endif %}
+                    </div>
+                </div>
+            </div>
         </section>
 
-        <!-- Registered User Accounts -->
-        <section class="progress-card">
+        <section class="teacher-section" id="create-user" aria-labelledby="create-user-heading">
+            <div class="teacher-section-heading">
+                <div>
+                    <h2 id="create-user-heading">Create new user account</h2>
+                    <p>Register a new Child or Teacher account.</p>
+                </div>
+            </div>
 
-            <h2>👥 Registered User Accounts</h2>
+            <form class="teacher-panel admin-form-grid" method="POST" action="{{ url_for('admin_add_user') }}">
+                <div class="form-field">
+                    <label for="new_username">Username</label>
+                    <input type="text" id="new_username" name="username" placeholder="Enter username" required>
+                </div>
+                <div class="form-field">
+                    <label for="new_password">Password</label>
+                    <input type="password" id="new_password" name="password" placeholder="Enter password" required>
+                </div>
+                <div class="form-field">
+                    <label for="new_role">Account Type</label>
+                    <select id="new_role" name="role" required>
+                        <option value="">Select account type</option>
+                        <option value="Child">Child</option>
+                        <option value="Teacher">Teacher</option>
+                    </select>
+                </div>
+                <div class="form-field form-field-action">
+                    <button type="submit" class="teacher-action-button">Create Account</button>
+                </div>
+            </form>
+        </section>
 
-            <p>
-                View the children, teachers and administrators
-                registered in the system.
-            </p>
+        <section class="teacher-section" id="users" aria-labelledby="users-heading">
+            <div class="teacher-section-heading">
+                <div>
+                    <h2 id="users-heading">Registered user accounts</h2>
+                    <p>Total Users: {{ users|length }}</p>
+                </div>
+            </div>
 
-            <p>
-                <strong>Total Users: {{ users|length }}</strong>
-            </p>
-
-            <div style="overflow-x: auto;">
-
-                <table class="user-table">
-
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Username</th>
-                            <th>Role</th>
-                            <th>Created At</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
+            <div class="teacher-panel">
+                <div class="table-scroll-wrap">
+                    <table class="teacher-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">ID</th>
+                                <th scope="col">Username</th>
+                                <th scope="col">Role</th>
+                                <th scope="col">Created At</th>
+                                <th scope="col">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
                         {% for user in users %}
-                        <tr>
-                            <td>{{ user['id'] }}</td>
-                            <td>{{ user['username'] }}</td>
-                            <td>{{ user['role'] }}</td>
-                            <td>{{ user['created_at'] }}</td>
-
-                            <td>
-                                {% if user['role'] != 'Administrator' %}
-
+                            <tr>
+                                <td>{{ user['id'] }}</td>
+                                <td>{{ user['username'] }}</td>
+                                <td>{{ user['role'] }}</td>
+                                <td>{{ user['created_at'] }}</td>
+                                <td>
+                                    {% if user['role'] != 'Administrator' %}
                                     <form method="POST"
                                           action="{{ url_for('admin_delete_user', user_id=user['id']) }}"
                                           onsubmit="return confirm('Are you sure you want to delete this account?');">
-
-                                        <button type="submit"
-                                                class="delete-button">
-                                            🗑️ Delete
-                                        </button>
-
+                                        <button type="submit" class="admin-delete-btn">Delete</button>
                                     </form>
-
-                                {% else %}
-                                    <span>🔒 Protected</span>
-                                {% endif %}
-                            </td>
-                        </tr>
-
+                                    {% else %}
+                                    <span class="role-badge">Protected</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
                         {% else %}
-                        <tr>
-                            <td colspan="5">
-                                No users registered yet.
-                            </td>
-                        </tr>
+                            <tr>
+                                <td colspan="5">No users registered yet.</td>
+                            </tr>
                         {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
 
-                    </tbody>
-
-                </table>
-
+        <section class="teacher-section" id="content" aria-labelledby="content-heading">
+            <div class="teacher-section-heading">
+                <div>
+                    <h2 id="content-heading">Learning content</h2>
+                    <p>Add new learning activities or update existing titles, descriptions, and instructions.</p>
+                </div>
             </div>
 
-        </section>
-
-        <section class="progress-card">
-            <h2>📊 System overview</h2>
-            <p>Children: {{ counts['Child'] }} · Teachers: {{ counts['Teacher'] }}
-                · Administrators: {{ counts['Administrator'] }}</p>
-            <p>{{ overall.submissions }} completions{% if overall.submissions %} · Average score {{ overall.average }}%{% endif %}</p>
-        </section>
-        <section class="progress-card" id="content">
-            <h2>Learning content</h2>
+            <div class="teacher-panel teacher-student-list">
             {% for item in [none] + activities %}
-            <details>
-                <summary>{{ 'Edit ' ~ item.title if item else 'Add activity' }}</summary>
-                <form action="{{ url_for('classroom.content') }}" method="post">
-                    <input type="hidden" name="token" value="{{ token }}">
-                    {% if item %}
-                    <input type="hidden" name="activity_id" value="{{ item.id }}">
-                    {% else %}
-                    <label>Exercise <select name="base">
-                        {% for a in activities if a.id == a.base %}<option value="{{ a.id }}">{{ a.title }}</option>{% endfor %}
-                    </select></label>
-                    <label>Rounds <input type="number" name="count" min="1" max="9" value="5" required></label>
-                    {% endif %}
-                    <p><label>Title <input name="title" maxlength="80" required value="{{ item.title }}"></label></p>
-                    <p><label>Description <textarea name="description" maxlength="300" required>{{ item.description }}</textarea></label></p>
-                    <p><label>Instructions <textarea name="instruction" maxlength="300" required>{{ item.instruction }}</textarea></label></p>
-                    <button>Save activity</button>
-                </form>
-            </details>
+                <details class="student-profile">
+                    <summary class="teacher-student-row">
+                        <span class="student-details">
+                            <strong>{{ 'Edit ' ~ item.title if item else 'Add activity' }}</strong>
+                        </span>
+                        <span class="teacher-view-button">{{ 'Edit' if item else 'Add' }}</span>
+                    </summary>
+                    <form class="student-profile-body admin-content-form" action="{{ url_for('classroom.content') }}" method="post">
+                        <input type="hidden" name="token" value="{{ token }}">
+                        {% if item %}
+                        <input type="hidden" name="activity_id" value="{{ item.id }}">
+                        {% else %}
+                        <div class="admin-form-grid">
+                            <div class="form-field">
+                                <label for="content-base">Exercise</label>
+                                <select id="content-base" name="base">
+                                    {% for a in activities if a.id == a.base %}<option value="{{ a.id }}">{{ a.title }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="content-count">Rounds</label>
+                                <input id="content-count" type="number" name="count" min="1" max="9" value="5" required>
+                            </div>
+                        </div>
+                        {% endif %}
+                        <div class="form-field">
+                            <label for="content-title-{{ item.id if item else 'new' }}">Title</label>
+                            <input id="content-title-{{ item.id if item else 'new' }}" name="title" maxlength="80" required value="{{ item.title if item else '' }}">
+                        </div>
+                        <div class="form-field">
+                            <label for="content-desc-{{ item.id if item else 'new' }}">Description</label>
+                            <textarea id="content-desc-{{ item.id if item else 'new' }}" name="description" maxlength="300" required>{{ item.description if item else '' }}</textarea>
+                        </div>
+                        <div class="form-field">
+                            <label for="content-inst-{{ item.id if item else 'new' }}">Instructions</label>
+                            <textarea id="content-inst-{{ item.id if item else 'new' }}" name="instruction" maxlength="300" required>{{ item.instruction if item else '' }}</textarea>
+                        </div>
+                        <div>
+                            <button type="submit" class="teacher-action-button">Save activity</button>
+                        </div>
+                    </form>
+                </details>
             {% endfor %}
+            </div>
         </section>
 
-        <section class="progress-card">
-            <h2>🏫 Classroom access</h2>
-            <p>Link a child to a teacher to enable profile access and learning goals.</p>
+        <section class="teacher-section" id="classroom" aria-labelledby="classroom-heading">
+            <div class="teacher-section-heading">
+                <div>
+                    <h2 id="classroom-heading">Classroom access</h2>
+                    <p>Link a child to a teacher to enable profile access and learning goals.</p>
+                </div>
+            </div>
+
+            <div class="teacher-panel">
             {% if counts['Teacher'] and counts['Child'] %}
-            <form method="post" action="{{ url_for('classroom.membership') }}">
-                <input type="hidden" name="token" value="{{ token }}">
-                {% for role in ['Teacher', 'Child'] %}
-                <label for="{{ role }}">{{ role }}</label>
-                <select id="{{ role }}" name="{{ role|lower }}_id" required>
-                    <option value="">Select a {{ role|lower }}</option>
-                    {% for user in users if user.role == role %}
-                    <option value="{{ user.id }}">{{ user.username }}</option>
+                <form class="teacher-assign-form" method="post" action="{{ url_for('classroom.membership') }}">
+                    <input type="hidden" name="token" value="{{ token }}">
+                    {% for role in ['Teacher', 'Child'] %}
+                    <div class="form-field">
+                        <label for="{{ role }}">{{ role }}</label>
+                        <select id="{{ role }}" name="{{ role|lower }}_id" required>
+                            <option value="">Select a {{ role|lower }}</option>
+                            {% for user in users if user.role == role %}
+                            <option value="{{ user.id }}">{{ user.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
                     {% endfor %}
-                </select>
-                {% endfor %}
-                <button name="action" value="link">Link child to teacher</button>
-            </form>
+                    <div class="form-field form-field-action">
+                        <button type="submit" class="teacher-action-button" name="action" value="link">Link child to teacher</button>
+                    </div>
+                </form>
             {% else %}
-            <p>Create a teacher and a child account below to get started.</p>
+                <p class="teacher-empty-state">Create a teacher and a child account above to get started.</p>
             {% endif %}
+
             {% if memberships %}
-            <p>Removing a link also deletes the learning goal for that pair.</p>
+                <p class="teacher-empty-state">Removing a link also deletes the learning goal for that pair.</p>
+                <div class="admin-unlink-list">
+                {% for link in memberships %}
+                    <form method="post" action="{{ url_for('classroom.membership') }}"
+                          onsubmit="return confirm('Remove classroom access and delete this learning goal?');">
+                        <input type="hidden" name="token" value="{{ token }}">
+                        <input type="hidden" name="teacher_id" value="{{ link.teacher_id }}">
+                        <input type="hidden" name="child_id" value="{{ link.child_id }}">
+                        <button type="submit" class="admin-delete-btn" name="action" value="unlink">
+                            Unlink {{ link.child }} from {{ link.teacher }}
+                        </button>
+                    </form>
+                {% endfor %}
+                </div>
             {% endif %}
-            {% for link in memberships %}
-            <form method="post" action="{{ url_for('classroom.membership') }}"
-                  onsubmit="return confirm('Remove classroom access and delete this learning goal?');">
-                <input type="hidden" name="token" value="{{ token }}">
-                <input type="hidden" name="teacher_id" value="{{ link.teacher_id }}">
-                <input type="hidden" name="child_id" value="{{ link.child_id }}">
-                <button class="delete-button" name="action" value="unlink">
-                    Unlink {{ link.child }} from {{ link.teacher }}
-                </button>
-            </form>
-            {% endfor %}
+            </div>
         </section>
 
-        <!-- Footer -->
-        <footer class="dashboard-footer">
-            SmartLearn Administration Panel 💗
-        </footer>
+        <section class="teacher-section" id="audit-logs" aria-labelledby="audit-logs-heading">
+            <div class="teacher-section-heading">
+                <div>
+                    <h2 id="audit-logs-heading">Audit logs</h2>
+                    <p>Latest 50 sign-in, account, classroom, content, and accessibility actions.</p>
+                </div>
+            </div>
 
+            <div class="teacher-panel">
+                <div class="table-scroll-wrap">
+                    <table class="teacher-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Time (UTC)</th>
+                                <th scope="col">User</th>
+                                <th scope="col">Role</th>
+                                <th scope="col">Action</th>
+                                <th scope="col">Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for log in audit_logs %}
+                            <tr>
+                                <td>{{ log['created_at'] }}</td>
+                                <td>{{ log['actor'] }}</td>
+                                <td>{{ log['role'] }}</td>
+                                <td>{{ log['action'] }}</td>
+                                <td>{{ log['details'] }}</td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="5">No audit events recorded yet.</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
     </main>
 
+    <footer class="teacher-footer">
+        PPDK SmartLearn &middot; Administration Panel
+    </footer>
+
+    <script src="{{ url_for('static', filename='access/practice.js') }}"></script>
+    <script src="{{ url_for('static', filename='accessibility.js') }}"></script>
 </body>
 </html>

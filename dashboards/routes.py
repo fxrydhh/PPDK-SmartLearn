@@ -4,7 +4,7 @@ from secrets import compare_digest, token_hex
 
 from flask import Blueprint, render_template, abort, flash, redirect, request, session, url_for
 
-from database.db import get_db_connection
+from database.db import get_db_connection, log_audit_event
 from progress_tracker.services import get_child_progress, get_progress_summary, calculate_stars
 from .assignment_service import create_assignment
 from .classroom import list_children
@@ -52,10 +52,13 @@ def account_id(field):
 @classroom.post("/admin/classroom")
 @require_role("Administrator")
 def membership():
-    changed = change_membership(
-        account_id("teacher_id"), account_id("child_id"), request.form.get("action")
-    )
+    teacher_id = account_id("teacher_id")
+    child_id = account_id("child_id")
+    action = request.form.get("action")
+    changed = change_membership(teacher_id, child_id, action)
     if changed:
+        label = "Classroom link" if action == "link" else "Classroom unlink"
+        log_audit_event(session.get("username", str(session["user_id"])), "Administrator", label, f"Teacher ID {teacher_id}, Child ID {child_id}")
         flash("Classroom updated.", "success")
     else:
         flash("No change. Check the accounts and existing classroom links.", "error")
@@ -66,11 +69,13 @@ def membership():
 @require_role("Teacher")
 def edit_goal():
     goal = request.form.get("learning_goal", "").strip()
+    child_id = account_id("child_id")
     if not goal or len(goal) > 300:
         flash("Enter a learning goal of 1 to 300 characters.", "error")
-    elif not save_goal(session["user_id"], account_id("child_id"), goal):
+    elif not save_goal(session["user_id"], child_id, goal):
         abort(404)
     else:
+        log_audit_event(session.get("username", str(session["user_id"])), "Teacher", "Update learning goal", f"Child ID {child_id}")
         flash("Learning goal saved.", "success")
     return redirect(url_for("teacher_dashboard", _anchor="students"))
 
@@ -78,14 +83,17 @@ def edit_goal():
 @require_role("Teacher")
 def assign():
     from learning import is_assignable
+    child_id = account_id("child_id")
+    activity_id = request.form.get("activity_id")
     with closing(get_db_connection()) as db, db:
         try:
-            create_assignment(db, session["user_id"], account_id("child_id"),
-                              request.form.get("activity_id"), is_assignable=is_assignable)
+            create_assignment(db, session["user_id"], child_id,
+                              activity_id, is_assignable=is_assignable)
         except PermissionError:
             abort(403)
         except ValueError:
             abort(400)
+    log_audit_event(session.get("username", str(session["user_id"])), "Teacher", "Assign activity", f"Activity {activity_id} to child ID {child_id}")
     flash("Activity assigned.", "success")
     return redirect(url_for("teacher_dashboard", _anchor="activities"))
 
@@ -108,11 +116,13 @@ def report(child_id):
 @require_role("Administrator")
 def content():
     from learning.activity_manager import save_content
+    title = request.form.get("title", "").strip()
     try:
         save_content(request.form.get("activity_id"), request.form.get("base"),
-                     request.form.get("title", "").strip(), request.form.get("description", "").strip(),
+                     title, request.form.get("description", "").strip(),
                      request.form.get("instruction", "").strip(), request.form.get("count", type=int))
     except ValueError:
         abort(400)
+    log_audit_event(session.get("username", str(session["user_id"])), "Administrator", "Save activity", title)
     flash("Activity saved.", "success")
     return redirect(url_for("admin_dashboard", _anchor="content"))

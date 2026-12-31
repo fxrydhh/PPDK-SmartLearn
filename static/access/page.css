@@ -227,7 +227,7 @@ body.teacher-dashboard.custom.themed :is(
     color: var(--ink) !important;
     border-color: var(--ink) !important;
 }
-body.teacher-dashboard.custom.themed :is(.teacher-table th, .teacher-progress-fill, .teacher-action-button) {
+body.teacher-dashboard.custom.themed :is(.teacher-table th, .teacher-progress-fill, .teacher-action-button, .admin-delete-btn) {
     background: var(--ink) !important;
     color: var(--paper) !important;
     border-color: var(--ink) !important;

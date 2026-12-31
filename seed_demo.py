@@ -35,6 +35,7 @@ def seed_demo(password: str | None = None) -> dict:
     db.create_users_table()
     db.create_accessibility_preferences_table()
     db.ensure_speech_rate_column()
+    db.create_audit_logs_table()
     create_classroom_table()
     create_progress_table()
     with closing(db.get_db_connection()) as conn, conn:

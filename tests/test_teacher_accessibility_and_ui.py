@@ -251,6 +251,18 @@ class TeacherAccessibilityAndUITests(unittest.TestCase):
                 self.assertIn("accessibility.js", html)
 
         self.client.get("/logout")
+        self.login_as("admin1")
+        admin_html = self.client.get("/admin-dashboard").get_data(as_text=True)
+        self.assertIn("learning-world", admin_html)
+        self.assertIn('data-access-url="/accessibility"', admin_html)
+        self.assertIn('class="skip-link"', admin_html)
+        self.assertIn('id="toggle-hover-reading"', admin_html)
+        self.assertIn("accessibility.js", admin_html)
+        self.assertIn("/admin-add-user", admin_html)
+        self.assertIn("/admin/content", admin_html)
+        self.assertIn("/admin/classroom", admin_html)
+
+        self.client.get("/logout")
         self.login_as("child1")
         for url in ("/child-dashboard", "/activities/picture_matching", "/accessibility"):
             with self.subTest(url=url):
@@ -259,6 +271,40 @@ class TeacherAccessibilityAndUITests(unittest.TestCase):
                 self.assertIn('class="skip-link"', html)
                 self.assertIn('id="toggle-hover-reading"', html)
                 self.assertIn("accessibility.js", html)
+
+    def test_admin_audit_logs_recorded_and_rendered(self):
+        # Failed login logs username without leaking password
+        self.client.post("/login", data={"username": "admin1", "password": "wrong-secret-password"})
+        self.login_as("admin1")
+
+        # Create and delete a user
+        self.client.post("/admin-add-user", data={"username": "tempkid", "password": "synthetic-password", "role": "Child"})
+        with closing(db.get_db_connection()) as conn:
+            temp_id = conn.execute("SELECT id FROM users WHERE username='tempkid'").fetchone()["id"]
+        self.client.post(f"/admin-delete-user/{temp_id}")
+
+        # Classroom link
+        admin_html = self.client.get("/admin-dashboard").get_data(as_text=True)
+        import re
+        token = re.search(r'name="token" value="([a-f0-9]+)"', admin_html).group(1)
+        self.client.post("/admin/classroom", data={"token": token, "teacher_id": 1, "child_id": 3, "action": "link"})
+
+        # Update school accessibility defaults
+        defaults = self.client.get("/accessibility?format=json").get_json()["values"]
+        self.assertEqual(self.post_settings("/accessibility", defaults).status_code, 200)
+
+        logs = db.get_recent_audit_logs()
+        actions = [row["action"] for row in logs]
+        self.assertEqual(actions[0], "Update accessibility")
+        for expected in ("Classroom link", "Delete user", "Create user", "Login", "Login failed"):
+            self.assertIn(expected, actions)
+
+        page = self.client.get("/admin-dashboard").get_data(as_text=True)
+        self.assertIn('id="audit-logs"', page)
+        self.assertIn("Update accessibility", page)
+        self.assertIn("Created tempkid (Child)", page)
+        self.assertNotIn("wrong-secret-password", page)
+        self.assertNotIn("synthetic-password", page)
 
 
 if __name__ == "__main__":
