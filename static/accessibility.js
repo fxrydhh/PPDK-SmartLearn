@@ -268,7 +268,7 @@ window.PageReader = (() => {
         move(delta);
         return true;
     }
-    let pointerX, pointerY, pointerTarget, hoverTimer, lastLine, hoverVoice, hoverSuppressedControl = null, touchStart = null;
+    let pointerX, pointerY, pointerTarget, hoverTimer, lastLine, hoverVoice, hoverSuppressedControl = null;
     function resetHover() {
         clearTimeout(hoverTimer);
         hoverTimer = null;
@@ -295,7 +295,7 @@ window.PageReader = (() => {
         }
         // Interrupt speech without moving keyboard focus or the line cursor.
         voice = null;
-        synth?.cancel();
+        if (synth.speaking || synth.pending) synth.cancel();
         finishSpeech();
         clearHighlight();
         updateControls();
@@ -355,18 +355,12 @@ window.PageReader = (() => {
         resetHover();
         if (event.pointerType === "mouse") {
             hoverSuppressedControl = event.target.closest?.("button,a[href],summary,label,.choice-card,.target-frame,.counting-item") || null;
-        } else if (event.pointerType === "touch") {
-            touchStart = {x: event.clientX, y: event.clientY, time: Date.now()};
         }
     });
-    document.addEventListener("pointercancel", () => { touchStart = null; });
-    document.addEventListener("pointerup", event => {
-        const start = touchStart;
-        touchStart = null;
-        if (event.pointerType !== "touch" || !start) return;
+    document.addEventListener("click", event => {
         if (!(prefs?.speech_enabled || navigating) || !prefs.hover_reading || !prefs.volume || paused) return;
-        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12 || Date.now() - start.time > 600) return;
-        const target = event.target instanceof Element ? event.target : null;
+        if (window.getSelection?.().toString().trim()) return;
+        const target = event.target instanceof Element ? event.target : event.target?.parentElement;
         if (!target || (preview && !preview.contains(target))) return;
         if (target.closest("button,a[href],input,select,textarea,summary,label,[role=button],[contenteditable=true],.choice-card,.target-frame,.counting-item[tabindex],.reader-tools,#shortcuts")) return;
         const block = target.closest("p,h1,h2,h3,h4,h5,h6,li,dt,dd,td,th,figcaption,.feedback-banner,.result,.reader-hint,.reward-stat,[role=img],img[alt],.counting-item");
@@ -375,7 +369,6 @@ window.PageReader = (() => {
         if (parts.length) readParts(parts, true);
     });
     document.addEventListener("scroll", () => {
-        touchStart = null;
         // A scroll event can arrive after pointermove as a card comes into view.
         if (hoverTimer && document.elementFromPoint(pointerX, pointerY) === pointerTarget) return;
         resetHover();

@@ -360,7 +360,8 @@ class TeacherAccessibilityAndUITests(unittest.TestCase):
         js_dir = Path(__file__).resolve().parent.parent / "static"
         access_js = (js_dir / "accessibility.js").read_text(encoding="utf-8")
         self.assertIn("readingLines(root, false)", access_js)
-        self.assertIn('event.pointerType !== "touch"', access_js)
+        self.assertIn("event.target?.parentElement", access_js)
+        self.assertIn("if (synth.speaking || synth.pending) synth.cancel()", access_js)
 
         learning_js = (js_dir / "learning.js").read_text(encoding="utf-8")
         self.assertIn("PageReader.read(completionMsg)", learning_js)
