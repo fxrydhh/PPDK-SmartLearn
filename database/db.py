@@ -325,3 +325,80 @@ def get_recent_audit_logs(limit=50):
         ).fetchall()
     finally:
         connection.close()
+
+
+# ==========================================
+# USER PROFILES
+# ==========================================
+
+def create_user_profiles_table(connection=None):
+    own_connection = connection is None
+    if own_connection:
+        connection = get_db_connection()
+    try:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS user_profiles (
+                user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                full_name TEXT NOT NULL DEFAULT '',
+                age TEXT NOT NULL DEFAULT '',
+                specialization TEXT NOT NULL DEFAULT '',
+                support_notes TEXT NOT NULL DEFAULT '',
+                bio TEXT NOT NULL DEFAULT '',
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        if own_connection:
+            connection.commit()
+    finally:
+        if own_connection:
+            connection.close()
+
+
+def get_user_profile(user_id):
+    connection = get_db_connection()
+    try:
+        create_user_profiles_table(connection)
+        row = connection.execute(
+            "SELECT full_name, age, specialization, support_notes, bio, updated_at FROM user_profiles WHERE user_id = ?",
+            (user_id,),
+        ).fetchone()
+        if row:
+            return dict(row)
+        return {
+            "full_name": "",
+            "age": "",
+            "specialization": "",
+            "support_notes": "",
+            "bio": "",
+            "updated_at": None,
+        }
+    finally:
+        connection.close()
+
+
+def save_user_profile(user_id, data):
+    connection = get_db_connection()
+    try:
+        create_user_profiles_table(connection)
+        connection.execute(
+            """INSERT INTO user_profiles (user_id, full_name, age, specialization, support_notes, bio, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+               ON CONFLICT(user_id) DO UPDATE SET
+                   full_name=excluded.full_name,
+                   age=excluded.age,
+                   specialization=excluded.specialization,
+                   support_notes=excluded.support_notes,
+                   bio=excluded.bio,
+                   updated_at=CURRENT_TIMESTAMP""",
+            (
+                user_id,
+                str(data.get("full_name", "")).strip()[:80],
+                str(data.get("age", "")).strip()[:20],
+                str(data.get("specialization", "")).strip()[:120],
+                str(data.get("support_notes", "")).strip()[:400],
+                str(data.get("bio", "")).strip()[:400],
+            ),
+        )
+        connection.commit()
+    finally:
+        connection.close()

@@ -36,6 +36,7 @@ GROUPS = {
     "Audio and sound": {
         "instructions": ("Show Read instructions button", [0, 1]),
         "feedback": ("Show Read feedback button", [0, 1]),
+        "audio_activity_mode": ("Audio mode for picture & counting activities", [0, 1]),
         "speech_rate": ("Speech speed", [1, .5, .75, 1.25] +
                         [i / 10 for i in range(6, 21) if i != 10]),
         "volume": ("Audio volume", list(range(101))),
@@ -216,16 +217,13 @@ def read_teacher_settings(db, teacher_id):
 def get_student_learning_preferences(child_id):
     with closing(get_db_connection()) as db, db:
         ensure_profiles(db)
-        row = db.execute(
-            "SELECT choices, difficulty, duration FROM access_profiles WHERE child_id=?",
-            (child_id,),
-        ).fetchone()
-    if not row:
-        return {"choices": 3, "difficulty": "standard", "duration": "standard"}
-    choices, difficulty, duration = _normalize_learning_prefs(
-        row["choices"], row["difficulty"], row["duration"]
-    )
-    return {"choices": choices, "difficulty": difficulty, "duration": duration}
+        _, values, choices, _, _, difficulty, duration = read_settings(db, child_id)
+    return {
+        "choices": choices,
+        "difficulty": difficulty,
+        "duration": duration,
+        "audio_activity_mode": bool(values.get("audio_activity_mode", 0)),
+    }
 
 
 def get_students_learning_summary(child_ids):
@@ -409,6 +407,7 @@ def settings(child):
         # An editor opened before the filter was added must preserve the current choice.
         proposed.setdefault("colour_filter", values["colour_filter"])
         proposed.setdefault("hover_reading", values["hover_reading"])
+        proposed.setdefault("audio_activity_mode", values["audio_activity_mode"])
         proposed.setdefault("palette", values["palette"])
         if proposed.get("theme") == "soft pastel":
             proposed["theme"] = "warm paper"

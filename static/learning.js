@@ -34,6 +34,12 @@
         crab: "🦀",
         star: "⭐",
         fish: "🐟",
+        dog: "🐶",
+        cat: "🐱",
+        cow: "🐄",
+        duck: "🦆",
+        bell: "🔔",
+        drum: "🥁",
         correct: "🎉",
         retry: "💛",
         check: "✅",
@@ -100,19 +106,218 @@
         }
     }
 
+    const SOUND_FILES = {
+        dog: "/static/sounds/dog.ogg",
+        cat: "/static/sounds/cat.ogg",
+        cow: "/static/sounds/cow.ogg",
+        duck: "/static/sounds/duck.ogg",
+        frog: "/static/sounds/frog.ogg",
+        lion: "/static/sounds/lion.ogg",
+        car: "/static/sounds/car.ogg",
+        train: "/static/sounds/train.ogg",
+        bell: "/static/sounds/bell.ogg",
+        drum: "/static/sounds/drum.ogg",
+    };
+
+    function createSoundEffectPlayer(prefs) {
+        const failedClips = new Set();
+        let activeAudio = null;
+        let activeCtx = null;
+        let clipTimer = null;
+        let beatTimers = [];
+        let lastExploredBtn = null;
+
+        function clearExploreHighlight() {
+            if (lastExploredBtn) {
+                lastExploredBtn.classList.remove("is-exploring");
+                lastExploredBtn = null;
+            }
+        }
+
+        function stopAll() {
+            if (clipTimer !== null) {
+                clearTimeout(clipTimer);
+                clipTimer = null;
+            }
+            beatTimers.forEach((id) => clearTimeout(id));
+            beatTimers = [];
+            if (activeAudio) {
+                activeAudio.pause();
+                activeAudio.currentTime = 0;
+                activeAudio = null;
+            }
+            if (activeCtx) {
+                try { activeCtx.close(); } catch (_err) { /* ignore */ }
+                activeCtx = null;
+            }
+            window.speechSynthesis?.cancel();
+            if (window.PageReader?.stop) PageReader.stop();
+        }
+
+        function synthTone(type, startFreq, endFreq, dur, delay, vol, gainScale) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx || !vol) return;
+            activeCtx = activeCtx || new Ctx();
+            const now = activeCtx.currentTime + (delay || 0);
+            const osc = activeCtx.createOscillator();
+            const gain = activeCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(startFreq, now);
+            if (endFreq && endFreq !== startFreq) {
+                osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+            }
+            const peak = Math.max(0.01, (vol / 100) * (gainScale || 0.2));
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(peak, now + Math.min(0.04, dur / 4));
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            osc.connect(gain).connect(activeCtx.destination);
+            osc.start(now);
+            osc.stop(now + dur + 0.02);
+        }
+
+        function synthNoise(dur, delay, vol, filterFreq, gainScale) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx || !vol) return;
+            activeCtx = activeCtx || new Ctx();
+            const length = Math.max(1, Math.floor(activeCtx.sampleRate * dur));
+            const buffer = activeCtx.createBuffer(1, length, activeCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
+            const source = activeCtx.createBufferSource();
+            source.buffer = buffer;
+            const filter = activeCtx.createBiquadFilter();
+            filter.type = "bandpass";
+            filter.frequency.value = filterFreq || 600;
+            const gain = activeCtx.createGain();
+            const now = activeCtx.currentTime + (delay || 0);
+            const peak = Math.max(0.01, (vol / 100) * (gainScale || 0.16));
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(peak, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            source.connect(filter).connect(gain).connect(activeCtx.destination);
+            source.start(now);
+            source.stop(now + dur + 0.02);
+        }
+
+        function playSynth(itemId) {
+            const vol = prefs.volume ?? 75;
+            if (!vol) return;
+            const patterns = {
+                dog: () => { synthTone("sawtooth", 340, 190, 0.12, 0, vol, 0.16); synthNoise(0.1, 0, vol, 700, 0.12); synthTone("sawtooth", 320, 175, 0.14, 0.22, vol, 0.15); },
+                cat: () => { synthTone("triangle", 540, 820, 0.22, 0, vol, 0.18); synthTone("triangle", 820, 440, 0.32, 0.2, vol, 0.16); },
+                cow: () => { synthTone("sawtooth", 145, 118, 0.72, 0, vol, 0.13); synthTone("triangle", 290, 236, 0.72, 0, vol, 0.1); },
+                duck: () => { synthTone("square", 460, 320, 0.13, 0, vol, 0.09); synthNoise(0.12, 0, vol, 950, 0.12); synthTone("square", 440, 300, 0.13, 0.2, vol, 0.09); },
+                frog: () => { synthTone("square", 190, 130, 0.16, 0, vol, 0.09); synthTone("square", 210, 135, 0.18, 0.26, vol, 0.09); },
+                lion: () => { synthTone("sawtooth", 130, 68, 0.6, 0, vol, 0.14); synthNoise(0.55, 0.02, vol, 320, 0.16); },
+                car: () => { synthTone("square", 415, 415, 0.18, 0, vol, 0.08); synthTone("square", 523, 523, 0.18, 0, vol, 0.08); synthTone("square", 415, 415, 0.24, 0.26, vol, 0.08); synthTone("square", 523, 523, 0.24, 0.26, vol, 0.08); },
+                train: () => { synthTone("triangle", 523, 523, 0.3, 0, vol, 0.15); synthTone("triangle", 659, 659, 0.3, 0, vol, 0.13); synthNoise(0.14, 0.38, vol, 1400, 0.08); synthNoise(0.14, 0.56, vol, 1400, 0.08); },
+                bell: () => { synthTone("sine", 1046, 1046, 0.55, 0, vol, 0.18); synthTone("sine", 2093, 2093, 0.38, 0, vol, 0.08); synthTone("sine", 1318, 1318, 0.55, 0.28, vol, 0.16); },
+                drum: () => { synthTone("sine", 140, 48, 0.24, 0, vol, 0.26); synthNoise(0.08, 0, vol, 260, 0.12); synthTone("sine", 135, 46, 0.26, 0.28, vol, 0.24); },
+            };
+            (patterns[itemId] || (() => synthTone("sine", 520, 660, 0.2, 0, vol, 0.18)))();
+        }
+
+        function playItem(itemId) {
+            stopAll();
+            const vol = prefs.volume ?? 75;
+            if (!vol || !itemId) return;
+            const url = SOUND_FILES[itemId];
+            if (!url || failedClips.has(itemId)) {
+                playSynth(itemId);
+                return;
+            }
+            const clip = new Audio(url);
+            clip.volume = vol / 100;
+            activeAudio = clip;
+            clip.addEventListener("error", () => {
+                failedClips.add(itemId);
+                if (activeAudio === clip) {
+                    activeAudio = null;
+                    playSynth(itemId);
+                }
+            }, { once: true });
+            clip.play().then(() => {
+                if (activeAudio === clip) {
+                    // Cap longer wildlife recordings so hover/touch exploration stays responsive.
+                    clipTimer = setTimeout(() => {
+                        if (activeAudio === clip) stopAll();
+                    }, 2600);
+                }
+            }).catch(() => {
+                if (activeAudio === clip) {
+                    activeAudio = null;
+                    playSynth(itemId);
+                }
+            });
+        }
+
+        function playTilePing() {
+            stopAll();
+            synthTone("sine", 660, 880, 0.16, 0, prefs.volume ?? 75, 0.18);
+        }
+
+        function playCountBeats(count) {
+            stopAll();
+            const vol = prefs.volume ?? 75;
+            if (!vol) return;
+            for (let i = 0; i < count; i += 1) {
+                const timer = setTimeout(() => {
+                    synthTone("sine", 523 + i * 32, 523 + i * 32, 0.22, 0, vol, 0.2);
+                }, i * 650);
+                beatTimers.push(timer);
+            }
+        }
+
+        function speakNumber(label) {
+            stopAll();
+            const vol = prefs.volume ?? 75;
+            if (!vol || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+            const u = new SpeechSynthesisUtterance(String(label));
+            u.lang = "en-US";
+            u.rate = prefs.speech_rate || 1;
+            u.volume = vol / 100;
+            window.speechSynthesis.resume();
+            window.speechSynthesis.speak(u);
+        }
+
+        return {
+            playItem,
+            playTilePing,
+            playCountBeats,
+            speakNumber,
+            stopAll,
+            markExploring(btn) {
+                clearExploreHighlight();
+                if (btn) {
+                    btn.classList.add("is-exploring");
+                    lastExploredBtn = btn;
+                }
+            },
+            isExploring(btn) {
+                return lastExploredBtn === btn;
+            },
+            clearExploreHighlight,
+        };
+    }
+
     function initActivityPlayer(root, profile) {
         const prefs = profile?.values || {volume:75, encourage:1, indicators:"both"};
+        const audioMode = root.dataset.audioMode === "1" || Boolean(prefs.audio_activity_mode);
+        const sfx = audioMode ? createSoundEffectPlayer(prefs) : null;
         const audio = SmartAccess.createAudio(root,prefs);
+        const playSoundBtn = root.querySelector(".play-stimulus-sound");
         const repeat = root.querySelector(".repeat");
         const show = root.querySelector(".show-answers");
         const drop = root.querySelector(".drop");
         const drag = prefs.method === "drag and drop";
-        let autoNext, reminder, lastButton, lastTap;
+        let autoNext, reminder, lastButton, lastTap, hoverDelay;
         if (!profile) root.querySelector(".audio-note").textContent = "Settings unavailable. Reload to try again.";
         repeat.hidden = !(prefs.instructions || prefs.speech_enabled);
         window.addEventListener("pagehide", () => {
             clearTimeout(autoNext);
+            clearTimeout(hoverDelay);
             clearInterval(reminder);
+            sfx?.stopAll();
             audio.dispose();
         });
         window.addEventListener("pageshow", event => { if(event.persisted) location.reload(); });
@@ -192,6 +397,9 @@
 
         function renderRound() {
             const round = rounds[index];
+            clearTimeout(hoverDelay);
+            sfx?.stopAll();
+            sfx?.clearExploreHighlight();
             PageReader.stop();
             roundSolved = false;
             roundHadMistake = false;
@@ -221,14 +429,50 @@
             stimulusStage.innerHTML = "";
             choicesGrid.innerHTML = "";
 
+            if (playSoundBtn) {
+                playSoundBtn.hidden = !audioMode;
+                if (audioMode) {
+                    if (root.dataset.activityType === "picture_matching") {
+                        playSoundBtn.textContent = "Play target sound";
+                        playSoundBtn.onclick = () => sfx.playItem(round.target.id);
+                    } else {
+                        playSoundBtn.textContent = "Play counting sounds";
+                        playSoundBtn.onclick = () => sfx.playCountBeats(round.target_count);
+                    }
+                }
+            }
+
             if (root.dataset.activityType === "picture_matching") {
                 const targetFrame = document.createElement("div");
                 targetFrame.className = "target-frame";
-                targetFrame.setAttribute("role", "img");
-                targetFrame.setAttribute("aria-label", round.target.label);
+                targetFrame.setAttribute("role", audioMode ? "button" : "img");
+                targetFrame.setAttribute("aria-label", audioMode ? `Target sound for ${round.target.label}. Press to hear.` : round.target.label);
                 targetFrame.innerHTML = emojiHtml(round.target.id, "is-target");
+                if (audioMode) {
+                    targetFrame.tabIndex = 0;
+                    const playTarget = () => sfx.playItem(round.target.id);
+                    targetFrame.addEventListener("pointerenter", (e) => {
+                        if (e.pointerType !== "mouse") return;
+                        clearTimeout(hoverDelay);
+                        hoverDelay = setTimeout(playTarget, 120);
+                    });
+                    targetFrame.addEventListener("pointerleave", () => clearTimeout(hoverDelay));
+                    targetFrame.addEventListener("focus", playTarget);
+                    targetFrame.addEventListener("click", playTarget);
+                    targetFrame.addEventListener("keydown", (e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            playTarget();
+                        }
+                    });
+                }
                 stimulusStage.appendChild(targetFrame);
-                setFeedback("neutral", "Tap the picture card that matches the big picture.");
+                setFeedback(
+                    "neutral",
+                    audioMode
+                        ? "Hover, focus, or tap once to hear a sound. Tap the same card again to pick it."
+                        : "Tap the picture card that matches the big picture."
+                );
             } else {
                 const itemsWrap = document.createElement("div");
                 itemsWrap.className = "counting-items";
@@ -238,6 +482,17 @@
                     tile.setAttribute("role", "img");
                     tile.setAttribute("aria-label", round.item_id);
                     tile.innerHTML = emojiHtml(round.item_id, "is-count");
+                    if (audioMode) {
+                        tile.tabIndex = 0;
+                        tile.addEventListener("pointerenter", (e) => {
+                            if (e.pointerType !== "mouse") return;
+                            clearTimeout(hoverDelay);
+                            hoverDelay = setTimeout(() => sfx.playTilePing(), 90);
+                        });
+                        tile.addEventListener("pointerleave", () => clearTimeout(hoverDelay));
+                        tile.addEventListener("focus", () => sfx.playTilePing());
+                        tile.addEventListener("click", () => sfx.playTilePing());
+                    }
                     itemsWrap.appendChild(tile);
                 }
                 const eq = document.createElement("div");
@@ -246,7 +501,12 @@
                 eq.innerHTML = `<span>=</span><span class="counting-slot">?</span>`;
                 stimulusStage.appendChild(itemsWrap);
                 stimulusStage.appendChild(eq);
-                setFeedback("neutral", "Count each picture, then tap the matching number.");
+                setFeedback(
+                    "neutral",
+                    audioMode
+                        ? "Use Play counting sounds or touch each item, then tap a number twice to select it."
+                        : "Count each picture, then tap the matching number."
+                );
             }
 
             round.choices.forEach((choice) => {
@@ -266,7 +526,35 @@
                     btn.setAttribute("aria-label", `Number ${choice.label}`);
                 }
 
-                btn.addEventListener("click", () => handleChoice(btn, choice, round));
+                if (audioMode) {
+                    const previewSound = () => {
+                        if (root.dataset.activityType === "picture_matching") sfx.playItem(choice.id);
+                        else sfx.speakNumber(choice.label);
+                    };
+                    let lastPointerType = "mouse";
+                    btn.addEventListener("pointerdown", (e) => {
+                        lastPointerType = e.pointerType || "mouse";
+                    });
+                    btn.addEventListener("pointerenter", (e) => {
+                        if (e.pointerType !== "mouse") return;
+                        clearTimeout(hoverDelay);
+                        hoverDelay = setTimeout(previewSound, 120);
+                    });
+                    btn.addEventListener("pointerleave", () => clearTimeout(hoverDelay));
+                    btn.addEventListener("focus", previewSound);
+                    btn.addEventListener("click", () => {
+                        // On touchscreens, first tap previews the sound; second tap submits the answer.
+                        if (!roundSolved && lastPointerType === "touch" && !sfx.isExploring(btn)) {
+                            sfx.markExploring(btn);
+                            previewSound();
+                            return;
+                        }
+                        sfx.clearExploreHighlight();
+                        handleChoice(btn, choice, round);
+                    });
+                } else {
+                    btn.addEventListener("click", () => handleChoice(btn, choice, round));
+                }
                 choicesGrid.appendChild(btn);
             });
         }
@@ -370,6 +658,8 @@
         }
 
         function finishActivity() {
+            clearTimeout(hoverDelay);
+            sfx?.stopAll();
             PageReader.stop();
             clearInterval(reminder);
             audio.stop();

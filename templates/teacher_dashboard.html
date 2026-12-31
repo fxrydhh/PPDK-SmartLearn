@@ -27,6 +27,7 @@
                 </div>
             </div>
             <div class="controls">
+                <a href="{{ url_for('user_profile') }}">Profile</a>
                 <a href="{{ url_for('access.teacher_settings') }}"
                    accesskey="a"
                    id="open-accessibility-btn">{{ art.access() }}Accessibility</a>
@@ -147,6 +148,9 @@
                             </div>
 
                             <div class="student-action-links">
+                                <a class="teacher-secondary-link" href="{{ url_for('child_profile_for_teacher', child_id=child.id) }}">
+                                    Student Profile
+                                </a>
                                 <a class="teacher-secondary-link" href="{{ url_for('access.settings', child=child.id) }}">
                                     {{ art.access() }}Accessibility &amp; Learning Settings
                                 </a>

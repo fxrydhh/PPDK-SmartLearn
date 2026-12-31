@@ -31,6 +31,7 @@
         <nav aria-label="Child navigation">
             <div class="brand">{{ art.rainbow() }}<h1>My Learning World</h1></div>
             <div class="controls">
+                <a href="{{ url_for('user_profile') }}">Profile</a>
                 <a href="{{ url_for('access.settings') }}" accesskey="a" id="open-accessibility-btn">{{ art.access() }}Accessibility</a>
                 <a href="{{ url_for('logout') }}" class="logout">{{ art.logout() }}Log Out</a>
             </div>

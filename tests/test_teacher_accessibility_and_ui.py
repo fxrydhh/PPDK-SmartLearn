@@ -306,6 +306,91 @@ class TeacherAccessibilityAndUITests(unittest.TestCase):
         self.assertNotIn("wrong-secret-password", page)
         self.assertNotIn("synthetic-password", page)
 
+    def test_audio_activity_mode_and_sound_pool(self):
+        expected_ids = {"dog", "cat", "cow", "duck", "frog", "lion", "car", "train", "bell", "drum"}
+        self.assertEqual(set(picture_matching.SOUND_ITEM_IDS), expected_ids)
+        sounds_dir = Path(__file__).resolve().parent.parent / "static" / "sounds"
+        for item_id in expected_ids:
+            matches = [p for p in sounds_dir.glob(f"{item_id}.*") if p.stat().st_size > 1000]
+            self.assertTrue(matches, f"Missing audio clip for {item_id}")
+
+        self.login_as("child1")
+        data = self.client.get("/accessibility?format=json").get_json()
+        self.assertEqual(data["values"]["audio_activity_mode"], 0)
+        enabled = dict(data["values"], audio_activity_mode=1)
+        self.assertEqual(self.post_settings("/accessibility", enabled, token=data["token"]).status_code, 200)
+        self.assertEqual(self.client.get("/accessibility?format=json").get_json()["values"]["audio_activity_mode"], 1)
+
+        for duration, expected_len in (("short", 3), ("standard", 5), ("extended", 7)):
+            rounds = build_activity_session("picture_matching", duration=duration, audio_only=True)
+            self.assertEqual(len(rounds), expected_len)
+            for r in rounds:
+                self.assertIn(r["answer_id"], picture_matching.SOUND_ITEM_IDS)
+                self.assertTrue(all(c["id"] in picture_matching.SOUND_ITEM_IDS for c in r["choices"]))
+
+        pm_html = self.client.get("/activities/picture_matching").get_data(as_text=True)
+        self.assertIn('data-audio-mode="1"', pm_html)
+        self.assertIn("Audio sound mode", pm_html)
+        self.assertIn("play-stimulus-sound", pm_html)
+
+    def test_child_and_teacher_profiles(self):
+        import re
+        # Unauthenticated redirects; Admin blocked
+        self.assertEqual(self.client.get("/profile").status_code, 302)
+        self.login_as("admin1")
+        self.assertEqual(self.client.get("/profile").status_code, 403)
+        self.client.get("/logout")
+
+        # Child profile view, CSRF protection, and edit persistence
+        self.login_as("child1")
+        self.assertIn('href="/profile"', self.client.get("/child-dashboard").get_data(as_text=True))
+        html = self.client.get("/profile").get_data(as_text=True)
+        self.assertIn("My Profile", html)
+        token = re.search(r'name="token" value="([a-f0-9]+)"', html).group(1)
+        self.assertEqual(self.client.post("/profile", data={"full_name": "Nope"}).status_code, 403)
+        res = self.client.post("/profile", data={
+            "token": token,
+            "full_name": "Aina Rahman",
+            "age": "8",
+            "bio": "I like counting stars.",
+            "support_notes": "Prefers audio mode.",
+        }, follow_redirects=True)
+        self.assertEqual(res.status_code, 200)
+        body = res.get_data(as_text=True)
+        self.assertIn("Aina Rahman", body)
+        self.assertIn("Prefers audio mode.", body)
+        self.client.get("/logout")
+
+        # Teacher own profile and linked student profile (unlinked blocked)
+        self.login_as("teacher1")
+        t_dash = self.client.get("/teacher-dashboard").get_data(as_text=True)
+        self.assertIn('href="/profile"', t_dash)
+        self.assertIn('href="/profile/child/2"', t_dash)
+        t_html = self.client.get("/profile").get_data(as_text=True)
+        t_token = re.search(r'name="token" value="([a-f0-9]+)"', t_html).group(1)
+        t_res = self.client.post("/profile", data={
+            "token": t_token,
+            "full_name": "Cikgu Aisyah",
+            "specialization": "Inclusive Learning",
+            "bio": "Teaching early numeracy.",
+        }, follow_redirects=True)
+        self.assertIn("Inclusive Learning", t_res.get_data(as_text=True))
+
+        self.assertEqual(self.client.get("/profile/child/3").status_code, 403)
+        c_html = self.client.get("/profile/child/2").get_data(as_text=True)
+        c_token = re.search(r'name="token" value="([a-f0-9]+)"', c_html).group(1)
+        c_res = self.client.post("/profile/child/2", data={
+            "token": c_token,
+            "full_name": "Aina R.",
+            "age": "9",
+            "support_notes": "Use slow speech and sound cues.",
+        }, follow_redirects=True)
+        c_body = c_res.get_data(as_text=True)
+        self.assertIn("Aina R.", c_body)
+        self.assertIn("Use slow speech and sound cues.", c_body)
+        # Child bio preserved when teacher edits support notes
+        self.assertEqual(db.get_user_profile(2)["bio"], "I like counting stars.")
+
 
 if __name__ == "__main__":
     unittest.main()

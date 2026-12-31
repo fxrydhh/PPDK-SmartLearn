@@ -1,6 +1,7 @@
 import sqlite3
 from collections import Counter
 from contextlib import closing
+from secrets import compare_digest
 
 from access_settings import (
     access,
@@ -32,12 +33,15 @@ from flask import (
 from database.db import (
     create_accessibility_preferences_table,
     create_audit_logs_table,
+    create_user_profiles_table,
     create_users_table,
     ensure_child_accessibility_preferences,
     ensure_speech_rate_column,
     get_accessibility_preferences,
     get_recent_audit_logs,
+    get_user_profile,
     log_audit_event,
+    save_user_profile,
     update_accessibility_preferences
 )
 
@@ -58,6 +62,7 @@ create_users_table()
 create_accessibility_preferences_table()
 ensure_speech_rate_column()
 create_audit_logs_table()
+create_user_profiles_table()
 create_classroom_table()
 create_progress_table()
 with closing(get_db_connection()) as db, db:
@@ -236,6 +241,87 @@ def admin_delete_user(user_id):
     flash(message, "success" if success else "error")
 
     return redirect(url_for("admin_dashboard"))
+
+@app.route("/profile", methods=["GET", "POST"])
+def user_profile():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+    role = session.get("role")
+    if role not in ("Child", "Teacher"):
+        return "Access denied! Child or Teacher account required.", 403
+    user_id = session["user_id"]
+    with closing(get_db_connection()) as db:
+        user = db.execute("SELECT id, username, role, created_at FROM users WHERE id = ?", (user_id,)).fetchone()
+    if not user:
+        return redirect(url_for("logout"))
+    current = get_user_profile(user_id)
+    token = form_token()
+    if request.method == "POST":
+        if not compare_digest(request.form.get("token", "").encode(), token.encode()):
+            return "Invalid form token.", 403
+        data = {
+            "full_name": request.form.get("full_name", ""),
+            "age": request.form.get("age", "") if role == "Child" else current["age"],
+            "specialization": request.form.get("specialization", "") if role == "Teacher" else current["specialization"],
+            "support_notes": request.form.get("support_notes", "") if role == "Child" else current["support_notes"],
+            "bio": request.form.get("bio", ""),
+        }
+        save_user_profile(user_id, data)
+        log_audit_event(user["username"], role, "Update profile", f"Updated own {role.lower()} profile")
+        flash("Profile saved.", "success")
+        return redirect(url_for("user_profile"))
+    linked_count = len(list_children(user_id)) if role == "Teacher" else None
+    return render_template(
+        "profile.html",
+        account=user,
+        profile=current,
+        profile_role=role,
+        teacher_editing=False,
+        linked_count=linked_count,
+        back_url=url_for("teacher_dashboard") if role == "Teacher" else url_for("child_dashboard"),
+        access_url=url_for("access.teacher_settings") if role == "Teacher" else url_for("access.settings"),
+        token=token,
+    )
+
+
+@app.route("/profile/child/<int:child_id>", methods=["GET", "POST"])
+@require_role("Teacher")
+def child_profile_for_teacher(child_id):
+    teacher_id = session["user_id"]
+    if not any(c["id"] == child_id for c in list_children(teacher_id)):
+        return "Access denied! Child is not linked to your classroom.", 403
+    with closing(get_db_connection()) as db:
+        user = db.execute("SELECT id, username, role, created_at FROM users WHERE id = ? AND role = 'Child'", (child_id,)).fetchone()
+    if not user:
+        return "Student not found.", 404
+    current = get_user_profile(child_id)
+    token = form_token()
+    if request.method == "POST":
+        if not compare_digest(request.form.get("token", "").encode(), token.encode()):
+            return "Invalid form token.", 403
+        data = {
+            "full_name": request.form.get("full_name", ""),
+            "age": request.form.get("age", ""),
+            "specialization": current["specialization"],
+            "support_notes": request.form.get("support_notes", ""),
+            "bio": current["bio"],
+        }
+        save_user_profile(child_id, data)
+        log_audit_event(session.get("username", str(teacher_id)), "Teacher", "Update student profile", f"Updated profile for {user['username']}")
+        flash("Student profile saved.", "success")
+        return redirect(url_for("child_profile_for_teacher", child_id=child_id))
+    return render_template(
+        "profile.html",
+        account=user,
+        profile=current,
+        profile_role="Child",
+        teacher_editing=True,
+        linked_count=None,
+        back_url=url_for("teacher_dashboard", _anchor="students"),
+        access_url=url_for("access.teacher_settings"),
+        token=token,
+    )
+
 
 @app.route("/logout")
 def logout():

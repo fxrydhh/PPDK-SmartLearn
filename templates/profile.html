@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>SmartLearn - {{ account['username'] }} Profile</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='access/page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/child_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+{% import '_child_art.html' as art %}
+<body class="learning-world teacher-dashboard profile-page" data-access-url="{{ access_url }}">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    {{ art.definitions() }}
+
+    <header>
+        <nav aria-label="Profile navigation">
+            <div class="brand">
+                {{ art.rainbow() }}
+                <div>
+                    <h1>{% if teacher_editing %}Student Profile{% elif profile_role == 'Teacher' %}Teacher Profile{% else %}My Profile{% endif %}</h1>
+                    <p class="teacher-subtitle">{{ account['username'] }} <span class="role-badge">{{ account['role'] }}</span></p>
+                </div>
+            </div>
+            <div class="controls">
+                <a href="{{ back_url }}">&larr; Back to Dashboard</a>
+                <a href="{{ access_url }}" accesskey="a" id="open-accessibility-btn">{{ art.access() }}Accessibility</a>
+                <a href="{{ url_for('logout') }}" class="logout">{{ art.logout() }}Log Out</a>
+            </div>
+        </nav>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+        {% include '_reader.html' %}
+
+        <section class="hero teacher-hero">
+            <div>
+                <p>{{ account['role'] }} account</p>
+                <h2>{{ profile['full_name'] or account['username'] }}</h2>
+                {% if profile['specialization'] and profile_role == 'Teacher' %}
+                <p>{{ profile['specialization'] }}</p>
+                {% endif %}
+            </div>
+            {{ art.teddy() }}
+        </section>
+
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+            <p class="message {{ category }}" role="status">{{ message }}</p>
+        {% endfor %}
+
+        <section class="teacher-section" aria-labelledby="account-heading">
+            <div class="teacher-section-heading">
+                <div>
+                    <h2 id="account-heading">Account details</h2>
+                </div>
+            </div>
+            <div class="teacher-stats-grid">
+                <div class="teacher-stat-card stat-pink">
+                    <div>
+                        <p>Username</p>
+                        <h3>{{ account['username'] }}</h3>
+                    </div>
+                </div>
+                <div class="teacher-stat-card stat-purple">
+                    <div>
+                        <p>Role</p>
+                        <h3>{{ account['role'] }}</h3>
+                    </div>
+                </div>
+                <div class="teacher-stat-card stat-blue">
+                    <div>
+                        <p>Joined</p>
+                        <h3>{{ (account['created_at'] or '')[:10] or '—' }}</h3>
+                    </div>
+                </div>
+                {% if linked_count is not none %}
+                <div class="teacher-stat-card stat-yellow">
+                    <div>
+                        <p>Linked students</p>
+                        <h3>{{ linked_count }}</h3>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="teacher-section" aria-labelledby="edit-profile-heading">
+            <div class="teacher-section-heading">
+                <div>
+                    <h2 id="edit-profile-heading">Edit details</h2>
+                    <p>{% if teacher_editing %}Update basic details and learning support notes for {{ account['username'] }}.{% else %}Keep your basic profile information up to date.{% endif %}</p>
+                </div>
+            </div>
+
+            <form class="teacher-panel admin-content-form" method="post">
+                <input type="hidden" name="token" value="{{ token }}">
+
+                <div class="form-field">
+                    <label for="profile-full-name">Display name</label>
+                    <input id="profile-full-name" name="full_name" maxlength="80" value="{{ profile['full_name'] }}" placeholder="Enter display name">
+                </div>
+
+                {% if profile_role == 'Child' %}
+                <div class="form-field">
+                    <label for="profile-age">Age</label>
+                    <input id="profile-age" name="age" maxlength="20" value="{{ profile['age'] }}" placeholder="e.g. 7">
+                </div>
+                <div class="form-field">
+                    <label for="profile-support-notes">Support notes</label>
+                    <textarea id="profile-support-notes" name="support_notes" maxlength="400" placeholder="Helpful notes for learning support (e.g. prefers slow speech or audio mode)">{{ profile['support_notes'] }}</textarea>
+                </div>
+                {% else %}
+                <div class="form-field">
+                    <label for="profile-specialization">Specialization</label>
+                    <input id="profile-specialization" name="specialization" maxlength="120" value="{{ profile['specialization'] }}" placeholder="e.g. Early Numeracy &amp; Inclusive Learning">
+                </div>
+                {% endif %}
+
+                {% if not teacher_editing %}
+                <div class="form-field">
+                    <label for="profile-bio">Bio</label>
+                    <textarea id="profile-bio" name="bio" maxlength="400" placeholder="Write a short bio">{{ profile['bio'] }}</textarea>
+                </div>
+                {% endif %}
+
+                <div class="teacher-quick-actions">
+                    <button type="submit" class="teacher-action-button">Save profile</button>
+                    <a href="{{ back_url }}" class="teacher-secondary-link">Back to Dashboard</a>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <footer class="teacher-footer">
+        PPDK SmartLearn &middot; Profile
+    </footer>
+
+    <script src="{{ url_for('static', filename='access/practice.js') }}"></script>
+    <script src="{{ url_for('static', filename='accessibility.js') }}"></script>
+</body>
+</html>

@@ -31,6 +31,7 @@ def play_activity(activity_id):
         activity_id,
         difficulty=prefs["difficulty"],
         duration=prefs["duration"],
+        audio_only=prefs["audio_activity_mode"],
     )
     play_id = uuid4().hex
     session["play_" + activity_id] = play_id
@@ -41,6 +42,7 @@ def play_activity(activity_id):
         rounds=rounds,
         difficulty=prefs["difficulty"],
         duration=prefs["duration"],
+        audio_mode=prefs["audio_activity_mode"],
         preferences=preferences,
         username=session.get("username", ""),
     )

@@ -1068,3 +1068,8 @@ body.child-dashboard .dashboard-nav-btn { font-size: .84em; }
     .child-dashboard .welcome-mascot { display: none; }
     .child-dashboard .dashboard-actions > * { flex: 1 1 100%; text-align: center; }
 }
+
+.choice-card.is-exploring {
+    outline: 4px solid var(--sl-focus, #D97706);
+    outline-offset: 2px;
+}

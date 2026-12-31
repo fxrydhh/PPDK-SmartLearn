@@ -93,16 +93,24 @@ def round_count_for_duration(base_count, duration, max_rounds=9):
     return base_count
 
 
-def build_activity_session(activity_id, difficulty="standard", duration="standard"):
+def build_activity_session(activity_id, difficulty="standard", duration="standard", audio_only=False):
     activity = catalogue()[activity_id]
     base_id = activity["base"]
-    max_rounds = 9 if base_id == "number_counting" else len(picture_matching.ITEMS)
+    if base_id == "number_counting":
+        max_rounds = 9
+    elif audio_only and base_id == "picture_matching":
+        max_rounds = len(picture_matching.SOUND_ITEM_IDS)
+    else:
+        max_rounds = len(picture_matching.ITEMS)
     count = round_count_for_duration(activity.get("round_count", 5), duration, max_rounds=max_rounds)
     builder = _ACTIVITIES[base_id]["build_rounds"]
     try:
-        return builder(count=count, difficulty=difficulty)
+        return builder(count=count, difficulty=difficulty, audio_only=audio_only)
     except TypeError:
-        return builder(count=count)
+        try:
+            return builder(count=count, difficulty=difficulty)
+        except TypeError:
+            return builder(count=count)
 
 
 register_activity(picture_matching.ACTIVITY)

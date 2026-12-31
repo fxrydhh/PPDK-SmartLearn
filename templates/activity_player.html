@@ -34,6 +34,7 @@
           data-activity-id="{{ activity.id }}"
           data-activity-title="{{ activity.title }}"
           data-activity-type="{{ activity.base }}" data-play="{{ play_id }}"
+          data-audio-mode="{{ '1' if audio_mode else '0' }}"
           data-dashboard-url="{{ url_for('child_dashboard') }}">
         {% include '_reader.html' %}
 
@@ -46,6 +47,9 @@
                     {% endif %}
                     {% if duration and duration != 'standard' %}
                     <span class="activity-status-tag is-rounds">{{ duration|capitalize }} session ({{ rounds|length }} rounds)</span>
+                    {% endif %}
+                    {% if audio_mode %}
+                    <span class="activity-status-tag is-done">Audio sound mode</span>
                     {% endif %}
                 </div>
                 <h2 id="round-instruction" class="activity-instruction">{{ activity.instruction }}</h2>
@@ -79,6 +83,7 @@
             </div>
 
             <div class="access-tools">
+                <button type="button" class="nav-tile play-stimulus-sound" hidden>Play sound</button>
                 <button class="nav-tile repeat" hidden>Read instructions</button>
                 <button class="nav-tile read-feedback" hidden>Read feedback</button>
                 <button class="nav-tile music" hidden>Play music</button>
