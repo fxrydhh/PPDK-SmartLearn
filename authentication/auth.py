@@ -100,7 +100,10 @@ def authenticate_user(username, password):
 # GET ALL USERS
 # ==========================================
 
+
 def get_all_users():
+
+    from datetime import datetime, timezone, timedelta
 
     connection = get_db_connection()
 
@@ -115,11 +118,41 @@ def get_all_users():
             ORDER BY id ASC
         """).fetchall()
 
-        return users
+        malaysia_timezone = timezone(timedelta(hours=8))
+
+        result = []
+
+        for user in users:
+            user_data = dict(user)
+
+            created_at = user_data.get("created_at")
+
+            if created_at:
+                timestamp = datetime.fromisoformat(
+                    str(created_at).replace("Z", "+00:00")
+                )
+
+                if timestamp.tzinfo is None:
+                    timestamp = timestamp.replace(
+                        tzinfo=timezone.utc
+                    )
+
+                timestamp = timestamp.astimezone(
+                    malaysia_timezone
+                )
+
+                user_data["created_at_display"] = (
+                    timestamp.strftime("%Y-%m-%d %H:%M:%S")
+                )
+            else:
+                user_data["created_at_display"] = "-"
+
+            result.append(user_data)
+
+        return result
 
     finally:
         connection.close()
-
 
 # ==========================================
 # DELETE USER

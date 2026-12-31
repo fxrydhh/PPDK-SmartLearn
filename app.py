@@ -82,22 +82,7 @@ def home():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
-    if request.method == "POST":
-        username = request.form.get("username", "").strip()
-        password = request.form.get("password", "")
-        role = request.form.get("role", "")
-
-        success, message = register_user(username, password, role)
-
-        if success:
-            log_audit_event(username, role, "Register user", f"Registered {username} ({role})")
-            flash(message, "success")
-            return redirect(url_for("login"))
-
-        flash(message, "error")
-
-    return render_template("register.html")
-
+    return redirect(url_for("login"))
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
