@@ -1,4 +1,7 @@
-window.accessProfile = fetch("/accessibility?format=json", {
+const _tabId = new URLSearchParams(location.search).get("tab");
+const _withTab = url => _tabId ? `${url}${url.includes("?") ? "&" : "?"}tab=${encodeURIComponent(_tabId)}` : url;
+
+window.accessProfile = fetch(_withTab("/accessibility?format=json"), {
     cache:"no-store", signal:AbortSignal.timeout?.(8000)
 }).then(response => response.ok ? response.json() : null).catch(() => null);
 
@@ -301,7 +304,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (event.altKey && event.key.toLowerCase() === "a") {
             event.preventDefault();
-            location.assign("/accessibility");
+            location.assign(_withTab("/accessibility"));
             return;
         }
         if (event.altKey && event.key.toLowerCase() === "r") {
@@ -313,7 +316,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             event.preventDefault();
             const sizes = ["small", "medium", "large", "extra large"];
             const next = sizes[sizes.indexOf(preferences.font_size) + (event.key === "-" ? -1 : 1)];
-            if (next) location.assign("/accessibility?size=" + encodeURIComponent(next));
+            if (next) location.assign(_withTab("/accessibility?size=" + encodeURIComponent(next)));
             return;
         }
         // The following shortcuts only work while reading.

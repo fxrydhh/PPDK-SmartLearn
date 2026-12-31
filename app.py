@@ -36,9 +36,11 @@ from authentication.auth import (
     get_all_users,
     delete_user
 )
+from authentication.tab_session import current_or_new_tab_id, register_tab_sessions
 
 app = Flask(__name__)
 app.secret_key = "ppdk-smartlearn-development-key-change-later"
+register_tab_sessions(app)
 
 # Create database table
 create_users_table()
@@ -101,7 +103,7 @@ def login():
 
         flash("Invalid username or password.", "error")
 
-    return render_template("login.html")
+    return render_template("login.html", tab_id=current_or_new_tab_id())
 
 
 @app.route("/dashboard")

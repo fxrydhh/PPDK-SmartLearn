@@ -1,0 +1,24 @@
+# Shared Turso Database & Demo Seed — Short Design
+
+- **Intent & Why:** Let all 5 teammates share live test data while coding locally on `integration/assignment2`, without breaking local tests or rewriting existing SQLite code, while staying ready for Vercel deployment later.
+- **Goals:**
+  - Switch `get_db_connection()` in `database/db.py` to Turso over HTTPS whenever `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` are set (from environment or local `.env`).
+  - Automatically fall back to local SQLite whenever those env vars are missing or when tests patch `database.db.DATABASE_PATH`.
+  - Provide `.env.example` (keeping `.env` gitignored) so teammates can connect quickly.
+  - Provide an idempotent `seed_demo.py` creating 1 Administrator (`admin`), 3 Teachers (`Cikgu Aisyah`, `Cikgu Mei`, `Cikgu Priya`), and 21 named Children (7 per teacher).
+- **Non-Goals / Anti-Goals:**
+  - No Vercel deployment configuration yet (waits until team features are ready to deploy).
+  - No SQL rewrites in `authentication/`, `dashboards/`, `access_settings.py`, `learning/`, or `progress_tracker/`.
+  - Never commit `.env` or tokens; never let unit tests touch the live shared database.
+- **Constraints:**
+  - Zero new third-party dependencies (`requirements.txt` stays Flask-only). Use Python stdlib (`urllib.request`, `json`, `base64`, `sqlite3`) against Turso's Hrana HTTP v2 `/v2/pipeline` API so it works cleanly on Windows Python 3.14 and Vercel serverless.
+- **Approaches:**
+  - *Option 1 — Turso (Cloud SQLite) + local SQLite fallback (Picked):* Compatible with all existing SQLite queries across all teammates' modules and keeps unit tests offline.
+  - *Option 2 — Supabase/Neon Postgres (Rejected):* Requires rewriting SQLite-specific SQL across 7+ modules mid-sprint.
+  - *Option 3 — MySQL / Supabase REST (Dropped):* High rewrite cost; `docs/architecture.md` does not require matching the Assignment 1 diagram's DBMS.
+- **Seed Defaults:**
+  - `admin` (Administrator), `Cikgu Aisyah`, `Cikgu Mei`, `Cikgu Priya` (Teacher), and 21 named children (default password `123456`, overridable via `DEMO_SEED_PASSWORD`).
+  - Links: `Cikgu Aisyah` -> `Adam`, `Aina`, `Amir`, `Chong`, `Dania`, `Esha`, `Faris`; `Cikgu Mei` -> `Hana`, `Irfan`, `Jia`, `Kavya`, `Lina`, `Mika`, `Nadia`; `Cikgu Priya` -> `Omar`, `Putri`, `Qistina`, `Ravi`, `Sofia`, `Wei`, `Zara`.
+  - Default accessibility preferences created for all children; short sample learning goals set on initial link only (never overwritten on re-runs).
+  - No fake activity results or assignments seeded.
+- **Left to Builder:** Exact Hrana v2 HTTP stream (`baton`/`base_url`) wrapper, minimal `.env` parser, and mocked-HTTP unit tests for the Turso adapter and test-isolation fallback.

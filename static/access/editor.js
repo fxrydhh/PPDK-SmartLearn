@@ -1,5 +1,7 @@
 (() => {
     const el = id => document.getElementById(id);
+    const _tabId = new URLSearchParams(location.search).get("tab");
+    const _withTab = url => _tabId ? `${url}${url.includes("?") ? "&" : "?"}tab=${encodeURIComponent(_tabId)}` : url;
     const {info, groups, token} = JSON.parse(el("config").textContent);
     const fields = Object.assign({}, ...Object.values(groups));
     const presets = [
@@ -90,7 +92,7 @@
     }
     el("next").onclick = () => review(true);
     el("back").onclick = () => review(false);
-    el("cancel").onclick = () => location.assign("/dashboard");
+    el("cancel").onclick = () => location.assign(_withTab("/dashboard"));
     el("confirm").onclick = async () => {
         if (busy || el("review").hidden) return;
         busy = true;
@@ -100,12 +102,12 @@
         buttons.forEach(button => button.disabled = true);
         el("notice").textContent = "Saving…";
         try {
-            const response = await fetch(location.pathname, {
+            const response = await fetch(_withTab(location.pathname), {
                 method:"POST", headers:{"Content-Type":"application/json","X-Access-Token":token},
                 body:JSON.stringify(payload), signal:AbortSignal.timeout?.(15000)
             });
             if (!response.ok || !(await response.json()).saved) throw Error();
-            location.replace("/dashboard");
+            location.replace(_withTab("/dashboard"));
         } catch {
             el("notice").textContent = "Save could not be confirmed. Check your connection and try again.";
             busy = false;

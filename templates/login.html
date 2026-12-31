@@ -26,6 +26,9 @@
         {% endwith %}
 
         <form method="POST" action="{{ url_for('login') }}">
+            {% if tab_id %}
+            <input type="hidden" name="tab" value="{{ tab_id }}">
+            {% endif %}
             <label for="username">Username</label>
             <input type="text" id="username" name="username"
                    placeholder="Enter your username" required>

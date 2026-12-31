@@ -3,6 +3,8 @@
     "use strict";
 
     const PENDING_KEY = "smartlearn_pending_results_" + document.body.dataset.child;
+    const _tabId = new URLSearchParams(location.search).get("tab");
+    const withTab = url => _tabId ? `${url}${url.includes("?") ? "&" : "?"}tab=${encodeURIComponent(_tabId)}` : url;
 
     const EMOJIS = {
         hippo: "🦛",
@@ -63,7 +65,7 @@
     }
 
     async function postCompletion(activityId, payload) {
-        const response = await fetch(`/api/activities/${encodeURIComponent(activityId)}/complete`, {
+        const response = await fetch(withTab(`/api/activities/${encodeURIComponent(activityId)}/complete`), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),

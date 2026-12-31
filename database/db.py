@@ -1,6 +1,9 @@
 
+import os
 import sqlite3
 from pathlib import Path
+
+from database import turso
 
 
 # ==========================================
@@ -8,10 +11,45 @@ from pathlib import Path
 # ==========================================
 
 BASE_DIR = Path(__file__).resolve().parent
-DATABASE_PATH = BASE_DIR / "smartlearn.db"
+_PROJECT_ROOT = BASE_DIR.parent
+_DEFAULT_DATABASE_PATH = BASE_DIR / "smartlearn.db"
+DATABASE_PATH = _DEFAULT_DATABASE_PATH
+
+
+def _load_dotenv(env_path: Path | None = None):
+    target = env_path if env_path is not None else _PROJECT_ROOT / ".env"
+    if not target.is_file():
+        return
+    for raw_line in target.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        if key:
+            os.environ.setdefault(key, value)
+
+
+_load_dotenv()
+
+
+def is_turso_enabled() -> bool:
+    return (
+        DATABASE_PATH == _DEFAULT_DATABASE_PATH
+        and bool(os.environ.get("TURSO_DATABASE_URL", "").strip())
+        and bool(os.environ.get("TURSO_AUTH_TOKEN", "").strip())
+    )
 
 
 def get_db_connection():
+    if is_turso_enabled():
+        return turso.connect(
+            os.environ["TURSO_DATABASE_URL"],
+            os.environ["TURSO_AUTH_TOKEN"],
+        )
     connection = sqlite3.connect(DATABASE_PATH)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
