@@ -130,6 +130,11 @@
         const feedbackIcon = document.getElementById("feedback-icon");
         const feedbackText = document.getElementById("feedback-text");
         const choicesGrid = document.getElementById("choices-grid");
+        const readFeedback = root.querySelector(".read-feedback");
+        readFeedback.onclick = () => PageReader.read(feedbackBanner);
+        const readScore = root.querySelector(".read-score");
+        readScore.hidden = !prefs.feedback;
+        readScore.onclick = () => PageReader.read(document.getElementById("completion-message"));
         const nextBtn = document.getElementById("next-round-btn");
         const playPanel = document.getElementById("play-panel");
         const completionPanel = document.getElementById("completion-panel");
@@ -162,7 +167,7 @@
             feedbackBanner.setAttribute("aria-label", message);
             if (result) {
                 audio.chime(kind === "correct");
-                if (prefs.feedback) audio.speak(message);
+                readFeedback.hidden = !prefs.feedback;
             }
         }
 
@@ -187,15 +192,15 @@
 
         function renderRound() {
             const round = rounds[index];
-            audio.stopSpeech();
+            PageReader.stop();
             roundSolved = false;
             roundHadMistake = false;
             nextBtn.hidden = true;
             updateSteps();
 
             roundPrompt.textContent = round.prompt;
-            repeat.onclick = () => audio.speak(round.prompt, roundPrompt);
-            if (prefs.instructions) repeat.onclick();
+            readFeedback.hidden = true;
+            repeat.onclick = () => PageReader.read(roundPrompt);
             feedbackBanner.hidden = !!prefs.steps;
             show.hidden = !prefs.steps;
             choicesGrid.hidden = !!prefs.steps;
@@ -206,7 +211,6 @@
                 choicesGrid.hidden = false;
                 drop.hidden = !drag;
                 choicesGrid.firstElementChild.focus();
-                if (prefs.instructions) audio.speak(feedbackText.textContent);
             };
             drop.ondragover = event => event.preventDefault();
             drop.ondrop = event => {
@@ -231,6 +235,8 @@
                 for (let i = 0; i < round.target_count; i += 1) {
                     const tile = document.createElement("div");
                     tile.className = "counting-item";
+                    tile.setAttribute("role", "img");
+                    tile.setAttribute("aria-label", round.item_id);
                     tile.innerHTML = emojiHtml(round.item_id, "is-count");
                     itemsWrap.appendChild(tile);
                 }
@@ -303,7 +309,12 @@
                     "correct",
                     prefs.advance || !prefs.encourage ? "Correct!" : isLast ? "Correct! Tap See My Score to finish." : "Correct! Great work. Tap Next Question."
                 );
-                if (prefs.advance) autoNext = setTimeout(() => nextBtn.click(), 2500);
+                if (prefs.advance) {
+                    autoNext = setTimeout(async () => {
+                        await PageReader.whenIdle();
+                        if (round === rounds[index] && roundSolved && !playPanel.hidden) nextBtn.click();
+                    }, 2500);
+                }
                 window.__lastFeedbackMs = Number((performance.now() - started).toFixed(2));
                 nextBtn.focus();
             } else {
@@ -359,6 +370,7 @@
         }
 
         function finishActivity() {
+            PageReader.stop();
             clearInterval(reminder);
             audio.stop();
             roundSteps.querySelectorAll(".round-step").forEach((step, stepIdx) => {
@@ -378,7 +390,6 @@
             document.getElementById("completion-message").textContent =
                 `You completed ${activityTitle} and got ${firstTryCorrect} out of ${maxScore} on the first try.`;
             renderCompletionStars(localStars);
-            if (prefs.feedback) audio.speak(document.getElementById("completion-message").textContent);
 
             lastPayload = {
                 completion_id: root.dataset.play,

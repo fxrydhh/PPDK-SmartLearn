@@ -131,22 +131,14 @@ body.custom.themed :is(.activity-title-row,.activity-instruction,.round-prompt,.
     background:var(--paper)!important;color:var(--ink)!important;border-color:var(--ink)
 }
 body.custom.themed .round-step.is-current {background:var(--ink)!important;color:var(--paper)!important}
-.custom .palette-key {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0}
-.palette-key span{padding:4px 10px;border-radius:10px;font-size:.85em}
-.custom:not([data-palette="default"]):not(.contrast) :is(.start-learning-btn,.play-activity-btn,.primary-tile-btn,.round-step.is-current,.activity-status-tag.is-done,.practice button,.logout-button),
-.practice.custom:not([data-palette="default"]):not(.contrast) button{
-    background:var(--good)!important;color:white!important
-}
-.custom:not([data-palette="default"]) .matching-card{border-top-color:var(--good)!important}
-.custom:not([data-palette="default"]) .counting-card{border-top-color:var(--bad)!important}
-.custom .palette-key span:first-child,body.custom.activity-page :is(.choice-card,.feedback-banner).is-correct,
+body.custom.activity-page :is(.choice-card,.feedback-banner).is-correct,
 .custom.practice .result[data-ok=true] {background:var(--good)!important;color:white!important}
-.custom .palette-key span:last-child,body.custom.activity-page :is(.choice-card.is-wrong,.feedback-banner.is-retry),
+body.custom.activity-page :is(.choice-card.is-wrong,.feedback-banner.is-retry),
 .custom.practice .result[data-ok=false] {background:var(--bad)!important;color:white!important}
 body.custom.activity-page .choice-card:is(.is-correct,.is-wrong) .choice-status,
 body.custom.activity-page .feedback-banner:is(.is-correct,.is-retry) span{color:white!important}
-.custom.contrast :is(.is-correct,.result[data-ok=true]){outline:4px solid yellow}
-.custom.contrast :is(.is-wrong,.result[data-ok=false]){outline:4px dashed yellow}
+.custom.contrast :is(.is-correct,.result[data-ok=true]){outline:4px solid var(--ink)}
+.custom.contrast :is(.is-wrong,.result[data-ok=false]){outline:4px dashed var(--ink)}
 .custom mark{background:#ffe378;color:#211800}
 
 .custom .emoji-art,.custom .counting-slot,.custom .round-step,.custom .practice .fruit {letter-spacing:normal;line-height:1}
@@ -158,7 +150,7 @@ body.custom.activity-page .feedback-banner:is(.is-correct,.is-retry) span{color:
 .custom .activity-stage .choice-card {min-height:calc(72px + var(--hit))}
 .custom :is(.round-step.is-done,.reward-stat,.activity-status-tag){overflow-wrap:anywhere}
 .custom :is(.is-correct,.is-wrong,.is-retry) {border-color:currentColor!important}
-body.custom.themed .practice .result[data-ok], body.custom.themed .palette-key span {color:white!important}
+body.custom.themed .practice .result[data-ok] {color:white!important}
 body.custom .access-reading-highlight {background:#ffe378!important;color:#211800!important}
 body.custom.themed .round-step.is-current {outline:2px solid var(--ink);outline-offset:2px}
 .custom :is(button,a):focus-visible {outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 3px var(--paper)}
@@ -170,8 +162,36 @@ body.custom.themed .activity-stage .choice-card.is-correct,
 body.custom.themed .activity-stage .choice-card.is-wrong {color:white!important}
 body.custom.contrast .activity-stage :is(.choice-card,.feedback-banner):is(.is-correct,.is-wrong,.is-retry),
 .custom.contrast .practice .result[data-ok],.practice.custom.contrast .result[data-ok] {
-    background:black!important; color:yellow!important;
+    background:var(--paper)!important; color:var(--ink)!important;
 }
-body.custom.contrast .activity-stage :is(.is-correct,.is-wrong,.is-retry) span {color:yellow!important}
+body.custom.contrast .activity-stage :is(.is-correct,.is-wrong,.is-retry) span {color:var(--ink)!important}
 .custom.contrast .feedback-banner.is-retry {border-style:dashed}
 .custom .practice .fruit, .practice.custom .fruit {overflow-wrap:anywhere}
+
+.colour-definitions { position: absolute; pointer-events: none; }
+
+/* Manual line reader and shortcut reference shared by learner screens. */
+.reader-tools[hidden], .shortcut-list[hidden], .reader-tools [hidden] { display: none !important; }
+.reader-tools .reader-hint { text-align: center; width: 100%; }
+.reader-tools output:empty { display: none; }
+.reader-tools button:disabled { opacity: .65; }
+.shortcut-list { max-width: 100%; margin: 12px 0; overflow-wrap: anywhere; }
+.shortcut-list summary { cursor: pointer; font-weight: bold; padding-block: 12px; min-height: 48px; }
+.shortcut-list dl { display:grid; grid-template-columns:minmax(0, max-content) minmax(0,1fr); gap:12px 24px; margin:16px 0; }
+.shortcut-list dd { margin:0; }
+.shortcut-list kbd { font:inherit; font-weight:bold; padding:2px 6px; border:1px solid currentColor; border-radius:6px; }
+.settings #shortcuts { margin: 0 0 16px; padding-block: 0; }
+.settings #shortcuts summary { font: 750 17px Nunito, sans-serif; padding-block:12px; }
+body.custom .access-reading-highlight, .settings .access-reading-highlight {
+    outline: 3px solid #aa5c08;
+    outline-offset: 3px;
+}
+@media(max-width:550px) {
+    .shortcut-list dl { grid-template-columns: minmax(0,1fr); gap:6px; }
+    .shortcut-list dd { margin-bottom:10px; }
+}
+
+::highlight(spoken-line) { background: #ffe7a8; color: #1b2437; }
+::highlight(spoken-word) { background: #213e62; color: #fff6e1; }
+
+#shortcuts dt.access-reading-highlight + dd { text-decoration: underline; font-weight: bold; }

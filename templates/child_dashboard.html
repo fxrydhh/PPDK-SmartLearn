@@ -1,171 +1,141 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>SmartLearn - My Learning World</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/learning.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static',filename='access/page.css') }}">
-    <script defer src="{{ url_for('static',filename='access/practice.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='access/page.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/child_dashboard.css') }}">
 </head>
-
-<body data-child="{{ session.user_id }}" class="child-dashboard">
-
-    <main class="dashboard-container">
-
-        <header class="dashboard-header">
-            <div>
-                <h1>🌈 My Learning World</h1>
-                <p>Hello, {{ session['username'] }}! Ready for a fun day?</p>
+{% import '_child_art.html' as art %}
+{% macro card(activity, assigned) %}
+    {% set pictures = {'picture_matching': art.picture_matching, 'number_counting': art.number_counting} %}
+    <article data-kind="{{ activity.base }}">
+        <div class="art">{{ pictures.get(activity.base, art.book)() }}</div>
+        <div class="copy">
+            {% if assigned %}<small>Assigned by Teacher</small>{% endif %}
+            <h3>{{ activity.title }}</h3>
+            <p>{{ activity.description }}</p>
+            <a class="play" href="{{ url_for('learning.play_activity', activity_id=activity.id) }}"
+               {% if activity.id == start_activity.id %}id="start-learning"{% endif %}
+               aria-label="Play {{ activity.title }}">{{ art.play() }}Play</a>
+        </div>
+    </article>
+{% endmacro %}
+<body class="learning-world" data-child="{{ session.user_id }}" data-mode="{{ preferences.mode }}"
+      data-spacing="{{ preferences['values']['spacing'] }}" data-lines="{{ preferences['values']['lines'] }}"
+      data-font="{{ preferences['values']['font_style'] }}">
+    {{ art.definitions() }}
+    <header>
+        <nav aria-label="Child navigation">
+            <div class="brand">{{ art.rainbow() }}<h1>My Learning World</h1></div>
+            <div class="controls">
+                <a href="{{ url_for('access.settings') }}" accesskey="a" id="open-accessibility-btn">{{ art.access() }}Accessibility</a>
+                <a href="{{ url_for('logout') }}" class="logout">{{ art.logout() }}Log Out</a>
             </div>
-
-            <nav class="dashboard-actions" aria-label="Child navigation">
-                <a href="{{ url_for('access.settings') }}" accesskey="a" id="open-accessibility-btn" class="dashboard-nav-btn">
-                    Accessibility Settings
-                </a>
-                <a href="#my-rewards" class="dashboard-nav-btn">My Rewards</a>
-                <a href="{{ url_for('logout') }}" class="logout-button">
-                    Log Out
-                </a>
-            </nav>
-        </header>
-        <nav class="access-tools" aria-label="Accessibility">
-            <button id="read-page" hidden>Read page</button>
-            <button id="stop-reading" hidden>Stop reading</button>
-            <output id="reading-progress"></output>
         </nav>
-        <div id="sync-banner" class="sync-banner" role="status" aria-live="polite" hidden></div>
-
-        <section class="welcome-card">
-            <div class="welcome-copy">
-                <h2>Welcome, Super Learner! ⭐</h2>
-                <p>Let's learn something new today!</p>
-                {% if start_activity %}
-                <a href="{{ url_for('learning.play_activity', activity_id=start_activity.id) }}"
-                   class="start-learning-btn">
-                    Start {{ start_activity.title }}
-                </a>
-                {% endif %}
+    </header>
+    <main>
+        {% include '_reader.html' %}
+        <div id="sync-banner" role="status" hidden></div>
+        <section class="hero">
+            <div>
+                <p>Hello, {{ session.username }}!</p>
+                <h2>What would you like to learn today?</h2>
             </div>
-
-            <div class="welcome-mascot" aria-hidden="true">🧸</div>
+            {{ art.teddy() }}
         </section>
-
-        <section class="activities-section" id="my-activities">
-            <h2>🎨 My Learning Activities</h2>
-            <p>Choose an activity to start learning!</p>
-
-            {% if activities %}
-            <div class="activity-grid">
-                {% for activity in activities %}
-                {% set stats = summary.activity_stats.get(activity.id) %}
-                {% set is_assigned = activity.id in summary.assigned_activity_ids %}
-                {% if activity.base == 'picture_matching' %}
-                    {% set card_class = 'matching-card' %}
-                    {% set card_emoji = '🧩' %}
-                {% elif activity.base == 'number_counting' %}
-                    {% set card_class = 'counting-card' %}
-                    {% set card_emoji = '🔢' %}
-                {% else %}
-                    {% set card_class = '' %}
-                    {% set card_emoji = '📘' %}
-                {% endif %}
-                <div class="activity-card {{ card_class }}">
-                    <div class="activity-icon" aria-hidden="true">{{ card_emoji }}</div>
-                    <div class="activity-card-tags">
-                        {% if is_assigned %}
-                        <span class="activity-status-tag is-assigned">Assigned by Teacher</span>
-                        {% endif %}
-                        {% if stats %}
-                        <span class="activity-status-tag is-done">Best {{ stats.best_stars }}/3 ⭐</span>
-                        {% else %}
-                        <span class="activity-status-tag is-rounds">{{ activity.round_count }} rounds</span>
-                        {% endif %}
-                    </div>
-                    <h3>{{ activity.title }}</h3>
-                    <p>{{ activity.description }}</p>
-                    <a href="{{ url_for('learning.play_activity', activity_id=activity.id) }}"
-                       class="play-activity-btn">
-                        Play {{ activity.title }}
-                    </a>
+        <section id="my-activities" aria-labelledby="activities-title">
+            <div class="heading">
+                <h2 id="activities-title">My activities</h2>
+                <div class="modes" role="group" aria-label="Display mode"
+                     data-url="{{ url_for('access.display_mode') }}">
+                    {% for mode in modes %}
+                    <button type="button" data-mode="{{ mode }}" aria-pressed="{{ 'true' if mode == preferences.mode else 'false' }}">{{ mode|capitalize }}</button>
+                    {% endfor %}
                 </div>
+            </div>
+            <p id="mode-status" role="status">{% if preferences.unavailable %}Settings unavailable. Using Calm for now.{% endif %}</p>
+            <div class="grid">
+                {% for activity in activities %}
+                    {{ card(activity, summary and activity.id in summary.assigned_activity_ids) }}
+                {% else %}
+                    <p>No activities are available right now. Please ask your teacher for help.</p>
                 {% endfor %}
             </div>
-            {% else %}
-            <p>No activities are available right now. Please ask your teacher for help.</p>
-            {% endif %}
         </section>
-
-        <section class="progress-card" id="my-rewards">
-            <h2>⭐ My Learning Progress</h2>
-            <p>You're doing a great job! Keep learning and growing!</p>
-
-            <p>{{ tracker.completed_activities }} different activities · Average {{ tracker.average_score }}% · Best {{ tracker.best_score }}% · {{ tracker.total_attempts }} attempts</p>
-            <div class="progress-info">
-                <div>
-                    <span>Activities Completed</span>
-                    <strong id="completed-count">{{ summary.completed_count }}</strong>
+        <section id="my-rewards" aria-labelledby="progress-title">
+            <div class="progress">
+                {{ art.progress() }}
+                <h2 id="progress-title">My progress</h2>
+                {% if summary %}
+                <div class="stats">
+                    <div class="metric">{{ art.clipboard() }}<div><strong id="completed-count">{{ summary.completed_count }}</strong> <span>Activities Completed</span></div></div>
+                    <div class="metric">{{ art.star() }}<div><strong id="total-stars">{{ summary.total_stars }}</strong> <span>Stars Earned</span></div></div>
                 </div>
-
-                <div>
-                    <span>Stars Earned</span>
-                    <strong id="total-stars">{{ summary.total_stars }} ⭐</strong>
-                </div>
-            </div>
-
-            <div class="rewards-extra">
-                <h3>🏅 My Badges</h3>
-                {% if summary.badges %}
-                <ul class="rewards-badges" aria-label="Earned badges">
-                    {% for badge in summary.badges %}
-                    <li class="rewards-badge-item">
-                        <strong>{{ badge.title }}</strong>
-                        <span>{{ badge.description }}</span>
-                    </li>
-                    {% endfor %}
-                </ul>
                 {% else %}
-                <p class="rewards-empty-note">Finish an activity to earn your first star and badge.</p>
+                <p role="status">Progress is unavailable right now. Please try again later.</p>
                 {% endif %}
             </div>
-
-            {% if summary.recent_results %}
-            <div class="rewards-extra">
-                <h3>🕒 Recent Activity</h3>
-                <ul class="rewards-recent" aria-label="Recent completed activities">
-                    {% for row in summary.recent_results %}
-                    <li class="rewards-recent-row">
-                        <div class="rewards-recent-title">
-                            <strong>{{ row.activity_title }}</strong>
-                            <span>{{ row.completed_at }}</span>
-                        </div>
-                        <div class="rewards-recent-meta">
-                            <span>Score {{ row.score }}/{{ row.max_score }}</span>
-                            <strong>{{ row.stars_earned }} ⭐</strong>
-                        </div>
-                    </li>
+        </section>
+        <div class="extras">
+            {% if summary %}
+            <details id="progress-history">
+                <summary>Progress and badges</summary>
+                <p>{{ tracker.completed_activities }} different activities &middot; Average {{ tracker.average_score }}% &middot; Best {{ tracker.best_score }}% &middot; {{ tracker.total_attempts }} attempts</p>
+                <ul>
+                    {% for activity in activities %}
+                        {% set stats = summary.activity_stats.get(activity.id) %}
+                        <li>{{ activity.title }} &middot; {% if stats %}Best {{ stats.best_stars }}/3 stars{% else %}{{ activity.round_count }} rounds{% endif %}</li>
                     {% endfor %}
                 </ul>
-            </div>
+                <div class="rewards-extra">
+                    <h3>My Badges</h3>
+                    {% if summary.badges %}
+                    <ul class="rewards-badges" aria-label="Earned badges">
+                        {% for badge in summary.badges %}
+                        <li class="rewards-badge-item">
+                            <strong>{{ badge.title }}</strong>
+                            <span>{{ badge.description }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="rewards-empty-note">Finish an activity to earn your first star and badge.</p>
+                    {% endif %}
+                </div>
+
+                {% if summary.recent_results %}
+                <div class="rewards-extra">
+                    <h3>Recent Activity</h3>
+                    <ul class="rewards-recent" aria-label="Recent completed activities">
+                        {% for row in summary.recent_results %}
+                        <li class="rewards-recent-row">
+                            <div class="rewards-recent-title">
+                                <strong>{{ row.activity_title }}</strong>
+                                <span>{{ row.completed_at }}</span>
+                            </div>
+                            <div class="rewards-recent-meta">
+                                <span>Score {{ row.score }}/{{ row.max_score }}</span>
+                                <strong>{{ row.stars_earned }} stars</strong>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </details>
             {% endif %}
-        </section>
-
-        <details id="practice-area" hidden>
-            <summary>Try counting · unscored practice</summary>
-            <div id="exercise" class="practice"></div>
-        </details>
-
-        <footer class="dashboard-footer">
-            Made with 💗 for little learners!
-        </footer>
-
+            <details id="practice-area" hidden>
+                <summary>Try counting &middot; unscored practice</summary>
+                <div id="exercise" class="practice"></div>
+            </details>
+        </div>
     </main>
+    <script type="application/json" id="dashboard-profile">{{ preferences|tojson }}</script>
+    <script src="{{ url_for('static', filename='access/practice.js') }}"></script>
     <script src="{{ url_for('static', filename='accessibility.js') }}"></script>
     <script src="{{ url_for('static', filename='learning.js') }}"></script>
+    <script src="{{ url_for('static', filename='dashboard_modes.js') }}"></script>
 </body>
 </html>

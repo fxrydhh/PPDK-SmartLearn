@@ -21,6 +21,7 @@
                 </a>
             </div>
         </header>
+        {% include '_reader.html' %}
 
         <main class="activity-shell"
               id="activity-app"
@@ -58,7 +59,8 @@
                 </div>
 
                 <div class="access-tools">
-                    <button class="nav-tile repeat" hidden>Repeat instructions</button>
+                    <button class="nav-tile repeat" hidden>Read instructions</button>
+                    <button class="nav-tile read-feedback" hidden>Read feedback</button>
                     <button class="nav-tile music" hidden>Play music</button>
                     <button class="nav-tile show-answers" hidden>Show answers</button>
                 </div>
@@ -78,6 +80,7 @@
                 <h2 id="completion-heading"><span aria-hidden="true">🎉</span> Well done, {{ username }}!</h2>
                 <p id="completion-message" class="completion-message">You finished {{ activity.title }}.</p>
 
+                <button class="nav-tile read-score" hidden>Read score</button>
                 <div class="completion-stats">
                     <div class="reward-stat">
                         <span class="reward-stat-label">Score</span>

@@ -1,0 +1,29 @@
+{% include '_colour_filters.html' %}
+<nav class="access-tools reader-tools" hidden aria-label="Reading controls">
+    <button id="read-page" aria-keyshortcuts="Alt+R">Start reading</button>
+    <button id="previous-line" hidden>Previous line</button>
+    <button id="repeat-line" hidden>Repeat line</button>
+    <button id="next-line" hidden>Next line</button>
+    <button id="pause-reading" hidden>Pause reading</button>
+    <button id="stop-reading" hidden>Stop reading</button>
+    <output id="reading-progress" aria-live="off"></output>
+    <span class="reader-hint">One line at a time. Use &uarr; and &darr; to move. Press Enter to use the current control.</span>
+</nav>
+<details class="shortcut-list" id="shortcuts"{% if not request.endpoint == 'access.settings' %} hidden{% endif %}>
+    <summary>Keyboard shortcuts</summary>
+    <button type="button" id="read-shortcuts">Read shortcuts</button>
+    <p>Press Alt + R to hear the first line. The reader waits after each line. Nothing is read automatically.</p>
+    <dl>
+        <dt><kbd>Alt + R</kbd></dt><dd>Start reading from the top</dd>
+        <dt><kbd>&darr;</kbd> or <kbd>&rarr;</kbd></dt><dd>Read the next line</dd>
+        <dt><kbd>&uarr;</kbd> or <kbd>&larr;</kbd></dt><dd>Read the previous line</dd>
+        <dt><kbd>Alt + L</kbd></dt><dd>Repeat the current line</dd>
+        <dt><kbd>Alt + P</kbd></dt><dd>Pause or resume speech</dd>
+        <dt><kbd>Enter</kbd></dt><dd>Open a link, press a button, toggle a setting or edit a field</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Stop reading</dd>
+        <dt><kbd>Alt + /</kbd></dt><dd>Show or hide this list</dd>
+        <dt><kbd>Alt + A</kbd></dt><dd>Open accessibility settings from a learning page</dd>
+        <dt><kbd>Alt + +</kbd> or <kbd>Alt + -</kbd></dt><dd>Preview larger or smaller text from a learning page</dd>
+    </dl>
+    <p>When editing a field, arrow keys change its value. Press Tab to leave the field before reading more lines.</p>
+</details>

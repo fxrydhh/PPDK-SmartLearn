@@ -1,30 +1,38 @@
 window.SmartAccess = (() => {
     const colours = {
         default:["#eae6ff","#30235a"], light:["#fff","#172440"],
-        dark:["#212336","#f7f5ff"], "soft pastel":["#e1f3ee","#193e43"]
+        dark:["#212336","#f7f5ff"], "warm paper":["#fff3d9","#412f25"], calm:["#f1f4fa","#33324e"]
     };
-    const palettes = {
-        default:["#166346","#993454"], protanopia:["#144ca0","#904600"],
-        deuteranopia:["#00578b","#783f8f"], tritanopia:["#00605b","#952750"],
-        deuteranomaly:["#124c79","#7c4600"], protanomaly:["#2451a1","#803f14"]
-    };
+    function appearance(p) {
+        const theme = p.calm && p.theme === "default" ? "calm" : p.theme;
+        const [paper, ink] = p.contrast ? ["#14263b", "#fff4d8"] : colours[theme] || colours.default;
+        return {paper, ink, good:"#166346", bad:"#91385b", theme:p.contrast ? "contrast" : theme};
+    }
+
+    function applyColourFilter(target, name) {
+        const id = "filter-" + name;
+        // Only reference the embedded SVG definitions, never a URL from a profile.
+        const filter = document.getElementById(id);
+        target.style.filter = filter?.closest(".colour-definitions") ? 'url("#' + id + '")' : "";
+    }
+
     function apply(root, p){
-        const [paper, ink] = p.contrast ? ["black","yellow"] : colours[p.calm ? "soft pastel" : p.theme];
-        const [good,bad] = palettes[p.palette];
+        if (root === document.body) applyColourFilter(document.documentElement, p.colour_filter);
+        const {paper,ink,good,bad} = appearance(p);
         const sizes = {small:15,medium:18,large:22,"extra large":27};
-        const face = p.font_style === "default" ? "Trebuchet MS" : p.font_style;
+        const face = p.font_style === "default" ? (root.matches(".learning-world,#preview-home") ? "Nunito" : "Trebuchet MS") : p.font_style;
         const vars = {paper,ink,good,bad,face:'"'+face+'", Arial, sans-serif',
             size:sizes[p.font_size]+"px", letters:{default:"normal",wide:".06em","extra wide":".12em"}[p.spacing],
             lines:p.lines==="default"?1.4:p.lines,hit:({default:46,large:60,"extra large":76}[p.buttons])+"px",
             gap:p.gap==="wide"?"24px":"10px"};
         for(const [key,value] of Object.entries(vars)) root.style.setProperty("--"+key,value);
         root.classList.add("custom");
-        root.dataset.palette = p.palette;
+        root.dataset.theme = p.theme;
         root.classList.toggle("contrast", !!p.contrast);
         root.classList.toggle("wide-gap", p.gap === "wide");
         root.classList.toggle("large-text", ["large","extra large"].includes(p.font_size));
         root.classList.toggle("themed", !!(p.contrast || p.calm || p.theme !== "default"));
-        if (root === document.body && p.font_style === "default")
+        if (root === document.body && p.font_style === "default" && !root.classList.contains("learning-world"))
             root.style.setProperty("--face", "Verdana, Arial, sans-serif");
         for(const [key,on] of Object.entries({simple:p.simplified_layout,focus:p.focus,still:p.calm||p.motion,heavy:p.bold}))
             root.classList.toggle(key,!!on);
@@ -46,40 +54,7 @@ window.SmartAccess = (() => {
                 } else {music.pause();song.textContent="Play music";}
             };
         }
-        let voice, context, highlighted;
-        function speak(text, question){
-            note.textContent="";
-            if(!p.volume) {note.textContent="Audio volume is set to zero.";return;}
-            if(!window.speechSynthesis || !window.SpeechSynthesisUtterance){
-                note.textContent="Speech is unavailable on this device.";
-                return;
-            }
-            const mark = highlighted?.querySelector("mark");
-            if (mark) mark.replaceWith(mark.textContent);
-            highlighted=question;
-            voice=null;
-            speechSynthesis.cancel();
-            if(question) question.textContent=text;
-            const u=voice=new SpeechSynthesisUtterance(text);
-            u.lang="en-US";
-            u.rate=p.speech_rate;
-            u.volume=p.volume/100;
-            if(question && p.word_highlighting){
-                u.onboundary=e=>{
-                    if(voice!==u || e.name!=="word") return;
-                    const mark=document.createElement("mark");
-                    mark.textContent=text.slice(e.charIndex).split(" ")[0];
-                    question.replaceChildren(text.slice(0,e.charIndex),mark,text.slice(e.charIndex+mark.textContent.length));
-                };
-                u.onend=()=>{if(voice===u) question.textContent=text;};
-            }
-            u.onerror=e=>{
-                if(voice===u && !["interrupted","canceled"].includes(e.error))
-                    note.textContent="Speech unavailable. Try Repeat instructions or check your device voice settings.";
-            };
-            speechSynthesis.resume();
-            speechSynthesis.speak(u);
-        }
+        let context;
         function chime(ok){
             if(!p.volume || !p.effects || p.calm) return;
             const AudioEngine=window.AudioContext || window.webkitAudioContext;
@@ -95,15 +70,12 @@ window.SmartAccess = (() => {
                 tone.start();tone.stop(context.currentTime+.2);
             } catch { note.textContent="Sound unavailable."; }
         }
-        function stopSpeech(){
-            if(voice) {voice=null; window.speechSynthesis?.cancel();}
-        }
+
         function stop(){
-            stopSpeech();
             music.pause();
             song.textContent="Play music";
         }
-        return {speak,chime,stop,stopSpeech,dispose(){stop();context?.close();}};
+        return {chime,stop,dispose(){stop();context?.close();}};
     }
 
     function practice(root, prefs, count){
@@ -111,7 +83,6 @@ window.SmartAccess = (() => {
         apply(root,p);
         root.innerHTML = `
             <strong>Counting practice</strong>
-            <div class="palette-key"><span>Correct</span> <span>Try again</span></div>
             <p class="ornament">Try it at your own pace.</p>
             <p class="question" tabindex="-1"></p>
             <div class="fruit" role="img"></div>
@@ -120,7 +91,8 @@ window.SmartAccess = (() => {
             <output class="result" aria-live="polite"></output>
             <div class="row">
                 <button class="step" hidden>Next</button>
-                <button class="repeat">Repeat instructions</button>
+                <button class="repeat">Read instructions</button>
+                <button class="read-result" hidden>Read feedback</button>
                 <button class="music" hidden>Play music</button>
             </div>
             <small class="clock"></small>
@@ -130,7 +102,10 @@ window.SmartAccess = (() => {
         const question=find("question"), fruit=find("fruit"), answers=find("answers"), result=find("result");
         const step=find("step"), drop=find("drop"), rest=find("rest"), clock=find("clock");
         const audio = createAudio(root,p);
-        const speak = (text, highlight) => audio.speak(text,highlight ? question : null);
+        const readResult = find("read-result");
+        readResult.onclick = () => PageReader.read(result);
+        find("repeat").onclick = () => PageReader.read(question);
+        find("repeat").hidden = !(p.instructions || p.speech_enabled);
         let round=0, lastChoice, nextTimer, countdown, last=-Infinity, done=false;
         const drag = p.method==="drag and drop";
         let promptText;
@@ -157,13 +132,20 @@ window.SmartAccess = (() => {
             result.dataset.ok=String(correct);
             result.textContent=[p.indicators==="text"?"":(correct?"✓":"✕"),p.indicators==="icons"?"":text].join(" ");
             result.setAttribute("aria-label",text);
-            if(p.feedback) speak(text);
+            readResult.hidden = !p.feedback;
+            if (correct && !p.advance) {
+                step.hidden=false;
+                step.textContent="Next question";
+                step.onclick=()=>start(true);
+            }
             audio.chime(correct);
             if(correct){
                 done=true;
                 clearInterval(countdown);
-                if(p.advance) nextTimer=setTimeout(()=>start(true),2500);
-                else {step.hidden=false;step.textContent="Next question";step.onclick=()=>start(true);}
+                if(p.advance) nextTimer=setTimeout(async()=>{
+                    await PageReader.whenIdle();
+                    if(done && rest.hidden && root.contains(result)) start(true);
+                },2500);
             }
         }
         function showAnswers(){
@@ -172,12 +154,11 @@ window.SmartAccess = (() => {
             drop.hidden=!drag;
             promptText="Choose the matching number.";
             question.textContent=promptText;
-            if(p.instructions) speak(promptText,true);
             tick();
             question.focus({preventScroll:true});
         }
         function start(move=false){
-            audio.stopSpeech();
+            if (move) PageReader.stop();
             if(move) round++;
             done=false;
             lastChoice=null;
@@ -186,6 +167,7 @@ window.SmartAccess = (() => {
             const amount=1+(round+1)%count;
             fruit.textContent="🍎".repeat(amount);
             fruit.setAttribute("aria-label",Array(amount).fill("apple").join(", "));
+            readResult.hidden=true;
             result.textContent="";
             result.removeAttribute("aria-label");
             delete result.dataset.ok;
@@ -198,7 +180,6 @@ window.SmartAccess = (() => {
             if(!p.steps) tick();
             if(move){
                 question.focus({preventScroll:true});
-                if(p.instructions) speak(promptText,true);
             }
         }
         for(let n=1;n<=count;n++){
@@ -215,7 +196,6 @@ window.SmartAccess = (() => {
             const n=Number(e.dataTransfer.getData("text/plain"));
             if(Number.isInteger(n)&&n>=1&&n<=count) answer(n);
         };
-        find("repeat").onclick=()=>speak(promptText,true);
         const reminder=p.breaks==="off"?null:setInterval(()=>{
             clearInterval(countdown); clearTimeout(nextTimer);
             rest.hidden=false;answers.inert=true;step.disabled=true;
@@ -228,11 +208,10 @@ window.SmartAccess = (() => {
             else if(!answers.hidden) tick();
         };
         start();
-        if(p.instructions && root.id!=="sample") speak(promptText,true);
         return ()=>{
             clearTimeout(nextTimer);clearInterval(countdown);clearInterval(reminder);
             audio.dispose();root.replaceChildren();
         };
     }
-    return {apply,practice,createAudio};
+    return {apply,practice,createAudio,appearance,applyColourFilter};
 })();

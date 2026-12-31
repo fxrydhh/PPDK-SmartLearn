@@ -5,53 +5,85 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Accessibility settings · SmartLearn</title>
 <link rel="stylesheet" href="{{ url_for('static',filename='access/page.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='access/settings.css') }}">
 </head>
-<body class="settings">
-<header><strong>✦ SmartLearn</strong><a href="{{ url_for('dashboard') }}">← Dashboard</a></header>
+{% import '_child_art.html' as art %}
+<body class="settings" data-personal="{{ 'yes' if session.role == 'Child' else 'no' }}">
+<header>
+    <strong>{{ art.rainbow() }}SmartLearn</strong>
+    <a href="{{ url_for('dashboard') }}">&larr; Dashboard</a>
+</header>
 <main>
+{% include '_reader.html' %}
 <div class="eyebrow">{{ name }} &nbsp; / &nbsp; <span id="stage">Step 1 of 2</span></div>
 <h1 tabindex="-1">Accessibility settings</h1>
 <div id="editor">
-<p>Start with a preset or choose your own settings. Preview changes before saving.</p>
-<div id="presets"></div>
+<p>Choose a preset. Select it again to remove it. You can also adjust individual settings. Preview changes before saving.</p>
+<a class="preview-jump" href="#live-preview">Jump to live preview &darr;</a>
+<div id="presets" role="group" aria-label="Accessibility presets"></div>
 <div class="layout">
 <div>
 {% for title, group in groups.items() %}
-<details {% if loop.first %}open{% endif %}>
+<details {% if 'theme' in group %}open{% endif %}>
 <summary>{{ title }}</summary>
 {% for key, pair in group.items() %}
-<label>{{ pair[0] }}
+<label for="{{ key }}">{{ pair[0] }}
 {% if key == 'volume' %}
 <span><input type="range" aria-label="Audio volume" id="volume" min="0" max="100"><output for="volume"></output></span>
 {% elif pair[1] in ([0, 1], [1, 0]) %}
 <input type="checkbox" id="{{ key }}">
 {% else %}
-<select id="{{ key }}">
-{% for v in pair[1] %}<option value="{{ v }}">{{ (v|string + '×') if key=='speech_rate' else (v if v in ['OpenDyslexic','Trebuchet MS'] else v|capitalize) }}</option>{% endfor %}
+<select id="{{ key }}"{% if key == 'colour_filter' %} aria-describedby="filter-help"{% endif %}>
+{% set options = pair[1]|sort if key == 'speech_rate' else pair[1] %}
+{% for v in options %}
+<option value="{{ v }}">{% if key == 'colour_filter' and v == 'none' %}Normal colour{% elif key == 'timer' %}{{ {'off':'Off','default':'30 seconds','extended':'60 seconds'}[v] }}{% elif key == 'speech_rate' %}{{ v }}&times;{% elif key == 'indicators' %}{{ {'both':'Icons and text','icons':'Icons only','text':'Text only'}[v] }}{% else %}{{ v if v in ['OpenDyslexic','Trebuchet MS'] else v|capitalize }}{% endif %}</option>
+{% endfor %}
 </select>
 {% endif %}
 </label>
+{% if key == 'colour_filter' %}
+<p id="filter-help">This filter simulates colour vision differences across the whole page. Select Normal colour to remove it.</p>
+{% elif key == 'speech_enabled' %}
+<p class="shortcut-help">Press Alt + R to read one line. Use the arrow keys to move. Speech starts only when you ask.</p>
+{% elif key == 'hover_reading' %}
+<p class="shortcut-help">Start reading with Alt + R. Rest the mouse on a line to hear just that line. Arrow keys continue from your last line. Press Esc to stop.</p>
+{% elif key == 'contrast' %}
+<p id="colour-note" role="status" hidden>High contrast uses warm ivory on deep navy. Turn it off to see your theme again.</p>
+{% elif key == 'volume' %}
+<button id="test-voice" type="button">Test voice</button>
+<span id="voice-status" role="status"></span>
+{% endif %}
 {% endfor %}
-{% if loop.index == 4 %}<p>Keyboard and tap controls are always available. Practice timers allow 30 or 60 seconds.</p>{% endif %}
-{% if loop.index == 5 %}<p>Reduced sensory input stops music and effects, softens colours and limits movement.</p>{% endif %}
+{% if 'timer' in group %}<p>Keyboard and tap controls are always available. Practice timers allow 30 or 60 seconds.</p>{% endif %}
+{% if 'calm' in group %}<p>Reduce sensory input mutes music and effects and limits movement. Use Calm on the dashboard for a simpler view.</p>{% endif %}
 </details>
 {% endfor %}
 {% if teacher %}<details><summary>Teacher controls</summary>
 <label>Practice answer choices<select id="choices">{% for n in [2,3,4] %}<option>{{n}}</option>{% endfor %}</select></label>
 </details>{% endif %}
 </div>
-<aside><h2>Live sample</h2><div id="sample" class="practice"></div>
-<p>Practice here without changing any scores.</p></aside>
+<aside id="live-preview" tabindex="-1" aria-labelledby="sample-title">
+    <h2 id="sample-title">Live preview</h2>
+    <div class="preview-picker" role="group" aria-label="Preview screen">
+        <button type="button" data-screen="home" aria-pressed="true">Dashboard</button>
+        <button type="button" data-screen="practice" aria-pressed="false">Practice</button>
+    </div>
+    {% include '_settings_preview.html' %}
+    <div id="sample" class="practice" hidden></div>
+    <p class="preview-note">Practice here without changing any scores.</p>
+    <a class="preview-jump" href="#editor">Back to settings &uarr;</a>
+</aside>
 </div>
 </div>
 <section id="review" hidden>
-<p>Try a practice round. Your changes are still unsaved.</p>
-<div id="trial" class="practice"></div>
+<p>Review your changes before saving.</p>
+<div id="trial"></div>
 <h2>Changes to review</h2><ul id="changes"></ul>
 </section>
 <footer>
 <div role="status" id="notice"></div>
 <div class="actions">
+<button id="undo" disabled>Undo</button>
 <button id="reset">Reset to defaults</button>
 <button id="back" hidden>← Edit settings</button>
 <button id="cancel">Cancel</button>
@@ -61,5 +93,6 @@
 </main>
 <script id="config" type="application/json">{{ dict(info=info,groups=groups,token=token)|tojson }}</script>
 <script src="{{ url_for('static',filename='access/practice.js') }}"></script>
+<script src="{{ url_for('static',filename='accessibility.js') }}"></script>
 <script src="{{ url_for('static',filename='access/editor.js') }}"></script>
 </body></html>

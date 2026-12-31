@@ -1,7 +1,8 @@
+import sqlite3
 from collections import Counter
 from contextlib import closing
 
-from access_settings import access
+from access_settings import access, dashboard_preferences, MODES
 from database.db import get_db_connection
 from dashboards.assignment_service import create_assignment_table, get_teacher_assignments
 from learning.activity_manager import create_content_table, catalogue
@@ -134,10 +135,22 @@ def child_dashboard():
     if session.get("role") != "Child":
         return "Access denied! Child account required.", 403
 
-    activities = list_activities()
-    summary = get_child_dashboard_data(session["user_id"])
-    assigned_set = set(summary["assigned_activity_ids"])
-    stats = summary["activity_stats"]
+    try:
+        activities = list_activities()
+    except sqlite3.Error:
+        app.logger.exception("Could not load activities")
+        activities = []
+    try:
+        summary = get_child_dashboard_data(session["user_id"])
+        tracker = get_progress_summary(session["user_id"])
+    except sqlite3.Error:
+        app.logger.exception("Could not load learner progress")
+        summary = tracker = None
+    assigned_set = set(summary["assigned_activity_ids"]) if summary else set()
+    stats = summary["activity_stats"] if summary else {}
+    # Keep assigned work easy to find even without a separate Start banner.
+    if assigned_set:
+        activities.sort(key=lambda activity: activity["id"] not in assigned_set)
     start_activity = (
         next((item for item in activities if item["id"] in assigned_set), None)
         or next((item for item in activities if item["id"] not in stats), None)
@@ -147,8 +160,10 @@ def child_dashboard():
         "child_dashboard.html",
         activities=activities,
         summary=summary,
-        tracker=get_progress_summary(session["user_id"]),
+        tracker=tracker,
         start_activity=start_activity,
+        preferences=dashboard_preferences(),
+        modes=MODES,
     )
 
 

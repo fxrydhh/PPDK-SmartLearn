@@ -1,0 +1,25 @@
+{{ art.definitions() }}
+<div id="preview-home">
+    <div class="mini-brand">{{ art.rainbow() }}<strong>My Learning World</strong></div>
+    <div class="mini-hero">
+        <div>
+            {% if session.role != 'Administrator' %}<p>Hello, {{ name }}!</p>{% endif %}
+            <strong>What would you like to learn today?</strong>
+        </div>
+        {{ art.teddy() }}
+    </div>
+    <strong>My activities</strong>
+    <div class="mini-card">
+        {{ art.picture_matching() }}
+        <div><strong>Picture Matching</strong><p>Find the matching picture.</p></div>
+    </div>
+    <div class="mini-card">
+        {{ art.number_counting() }}
+        <div><strong>Number Counting</strong><p>Count the pictures.</p>
+        <button type="button" id="try-counting">{{ art.play() }} Try counting</button></div>
+    </div>
+    <div class="mini-progress">
+        {{ art.progress() }}<strong>My progress</strong>
+        <span id="preview-stats"></span>
+    </div>
+</div>

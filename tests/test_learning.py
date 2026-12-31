@@ -52,6 +52,34 @@ class LearningActivityTests(unittest.TestCase):
         with self.client.session_transaction() as sess:
             return sess["classroom_token"]
 
+    def test_reader_controls_on_learner_pages(self):
+        self.login_as(2)
+        for url in ("/child-dashboard", "/accessibility", "/activities/picture_matching",
+                    "/activities/number_counting"):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                for control in ("read-page", "pause-reading", "stop-reading", "reading-progress"):
+                    self.assertEqual(response.text.count(f'id="{control}"'), 1)
+                self.assertIn("accessibility.js", response.text)
+
+    def test_dashboard_fallback_art_and_unavailable_data(self):
+        import sqlite3
+        self.login_as(2)
+        activity = dict(id="story", base="new_type", title="My Story",
+                        description="Choose a book.", round_count=2)
+        with patch("app.list_activities", return_value=[activity]), \
+                patch("app.get_child_dashboard_data", side_effect=sqlite3.OperationalError), \
+                patch("access_settings.get_db_connection", side_effect=sqlite3.OperationalError), \
+                self.assertLogs("app", level="ERROR"):
+            page = self.client.get("/child-dashboard")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn('href="/activities/story"', page.text)
+        self.assertIn('data-kind="new_type"', page.text)
+        self.assertIn('fill="#e4dcff"', page.text)
+        self.assertIn("Progress is unavailable", page.text)
+        self.assertIn("Using Calm", page.text)
+
     def test_assignment_completion_report_and_replay(self):
         import re
         self.login_as(1)
@@ -66,6 +94,7 @@ class LearningActivityTests(unittest.TestCase):
         self.login_as(2)
         self.assertEqual(self.client.get("/teacher/reports/2").status_code, 403)
         self.assertIn("picture_matching", self.client.get("/api/child/progress").json["assigned_activity_ids"])
+        self.assertIn(b"Assigned by Teacher", self.client.get("/child-dashboard").data)
         page = self.client.get("/activities/picture_matching")
         key = re.search(rb'data-play="([^"]+)"', page.data)[1].decode()
         result = dict(score=4, max_score=5, correct_count=5, incorrect_count=1,
